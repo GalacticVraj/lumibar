@@ -30,7 +30,7 @@ Every update needs a higher `version` in `Cargo.toml`.
 | Support | `https://github.com/GalacticVraj/lumibar/issues` |
 | Accesses personal information | Yes |
 | Age rating | Answer the questionnaire truthfully: no violence, gambling or user-to-user content |
-| Screenshots | `docs/store/*.png` and `docs/media/files.png`. Add one of your own desktop with the dock showing, with nothing private on screen |
+| Screenshots | `docs/store/settings-*.png` and `docs/media/files.png`. Add one of your own desktop with the dock showing, with nothing private on screen |
 
 ### Description
 
@@ -41,6 +41,7 @@ Every update needs a higher `version` in `Cargo.toml`.
 > - Quick search for apps, files, sums, units and commands
 > - Clipboard history, text snippets and copy text from the screen
 > - Eye breaks, screen time and battery care
+> - Lumi Files, a fast file manager (search for "Lumi Files")
 > - Five themes, any accent color, and a switch for every feature
 >
 > LumiBar asks before it hides the taskbar. Quit it and Windows is exactly as it was. No account, no ads, no telemetry.

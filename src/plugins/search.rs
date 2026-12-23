@@ -839,6 +839,8 @@ pub(crate) enum Cmd {
     /// ms-settings: page, shell folder or other URI.
     Open(&'static str),
     NexusSettings,
+    /// LumiBar's own file manager.
+    Files,
     Ocr,
     Clipboard,
     TaskView,
@@ -919,6 +921,7 @@ const COMMANDS: &[(&str, &str, &str, Cmd)] = &[
     ("Start focus 25 min", "focus, pomodoro, focus 25", "\u{E916}", Cmd::Focus(25)),
     ("Start focus 35 min", "focus 35", "\u{E916}", Cmd::Focus(35)),
     ("Start focus 50 min", "focus 50, deep work", "\u{E916}", Cmd::Focus(50)),
+    ("Lumi Files", "file manager, files, folders, browse files", "\u{E8B7}", Cmd::Files),
     ("LumiBar settings", "nexus, dock settings, customize dock", "\u{E771}", Cmd::NexusSettings),
     ("Settings", "windows settings, control panel, preferences", "\u{E713}", Cmd::Open("ms-settings:")),
     ("Wi-Fi settings", "wifi, wireless, network, internet", "\u{E701}", Cmd::Open("ms-settings:network-wifi")),
@@ -1074,6 +1077,7 @@ pub(crate) fn run_cmd(cmd: Cmd) {
         Cmd::Open(uri) => {
             apps::launch(uri);
         }
+        Cmd::Files => crate::plugins::files::host::open(None),
         Cmd::NexusSettings => event::action(Action::OpenSettings),
         Cmd::Ocr => event::post(Event::Hotkey(Hotkey::Ocr)),
         Cmd::Clipboard => event::post(Event::Hotkey(Hotkey::ClipboardHistory)),
@@ -2234,6 +2238,7 @@ mod tests {
         assert_eq!(top("dark").as_deref() == Some("Dark mode"), !crate::install::store());
         assert_eq!(top("wifi").as_deref(), Some("Wi-Fi settings"));
         assert_eq!(top("empty trash").as_deref(), Some("Empty Recycle Bin"));
+        assert_eq!(top("lumi files").as_deref(), Some("Lumi Files"));
         assert_eq!(top("ocr").as_deref(), Some("Copy text from screen"));
         assert!(command_rows("c", false).is_empty(), "one char never shows commands in mixed search");
         assert!(command_rows("zqxj", false).is_empty());

@@ -59,6 +59,11 @@ switch ($mode) {
     foreach ($k in "name", "publisher", "publisherDisplayName") { $x = $x.Replace("{$k}", [Security.SecurityElement]::Escape($id.$k)) }
     [IO.File]::WriteAllText("$PSScriptRoot\$dir\AppxManifest.xml", $x.Replace("{version}", "$ver.0"))
     New-Item -ItemType Directory -Force dist | Out-Null
+    # Index the icon sizes (taskbar, Start, search) into resources.pri.
+    $pri = Join-Path (Split-Path $appx) "makepri.exe"
+    & $pri createconfig /cf "target\priconfig.xml" /dq en-US /o | Out-Null
+    & $pri new /pr $dir /cf "target\priconfig.xml" /of "$dir\resources.pri" /mn "$dir\AppxManifest.xml" /o | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "makepri failed" }
     & $appx pack /o /d $dir /p "dist\LumiBar-$ver.msix" | Select-Object -Last 3
     if ($LASTEXITCODE -ne 0) { throw "makeappx failed" }
     if ($id.publisher -like "CN=00000000*") { Write-Warning "store\identity.json still has placeholders: the Store will refuse this package." }

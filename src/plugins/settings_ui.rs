@@ -652,11 +652,10 @@ fn find(q: &str) -> Vec<(usize, usize)> {
 const WIN_W: f64 = 1000.0;
 const WIN_H: f64 = 660.0;
 const SIDEBAR: f64 = 212.0;
-/// Size (dip) of the logo mark (assets/mark.png, 240 x 140) at the top of the sidebar.
-const LOGO_W: f64 = 56.0;
-const LOGO_H: f64 = LOGO_W * 140.0 / 240.0;
-/// The mark's glow margin is ~10% of its width: this lines its capsule up with the nav glyphs.
-const LOGO_X: f64 = 18.0;
+/// Size (dip) of the app icon (assets/logo-256.png) at the top of the sidebar.
+const LOGO_W: f64 = 40.0;
+const LOGO_H: f64 = LOGO_W;
+const LOGO_X: f64 = 14.0;
 /// Spacing scale: 4 / 8 / 12 / 16 / 24 dip.
 const MARGIN: f64 = 24.0;
 const VIEW_TOP: f64 = 72.0;
@@ -2156,8 +2155,7 @@ impl Win {
         let divider = Fill::new(Color::default());
         add(&root, &divider.visual);
         let mut logo = Img::new();
-        // The tile-less mark (assets/mark.svg): the app icon's dark tile reads as a muddy square here.
-        logo.set_image(decode_image(include_bytes!("../../assets/mark.png")).as_ref(), sd(LOGO_W) as f32, sd(LOGO_H) as f32);
+        logo.set_image(decode_image(include_bytes!("../../assets/logo-256.png")).as_ref(), sd(LOGO_W) as f32, sd(LOGO_H) as f32);
         add(&root, &logo.visual);
         let brand = Label::new("LumiBar", Font::display(20.0, 600), p.text, s(SIDEBAR - LOGO_X - LOGO_W - 8.0 - 8.0));
         let version = Label::new(&format!("Settings \u{00B7} v{}", env!("CARGO_PKG_VERSION")), Font::text(12.0), p.subtext, s(SIDEBAR - LOGO_X - LOGO_W - 8.0 - 8.0));
