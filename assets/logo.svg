@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15171F"/><stop offset="1" stop-color="#07080C"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient>
+<linearGradient id="acc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7FE7FF"/><stop offset=".5" stop-color="#8AB4FF"/><stop offset="1" stop-color="#A98CFF"/></linearGradient>
+<linearGradient id="accv" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7FE7FF"/><stop offset=".5" stop-color="#8AB4FF"/><stop offset="1" stop-color="#A98CFF"/></linearGradient>
+<clipPath id="tile"><rect width="256" height="256" rx="58"/></clipPath><filter id="g" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="6"/></filter>
+<radialGradient id="lit" cx="128" cy="100" r="114.08" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0.16"/></radialGradient>
+<mask id="m"><rect width="256" height="256" fill="url(#lit)"/></mask>
+<linearGradient id="fl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<radialGradient id="pt"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#E4ECFF" stop-opacity=".85"/><stop offset="1" stop-color="#8AB4FF" stop-opacity="0"/></radialGradient></defs>
+<g clip-path="url(#tile)"><rect width="256" height="256" fill="url(#bg)"/>
+<g mask="url(#m)">
+<rect x="36" y="100" width="184" height="68" rx="34.0" fill="none" stroke="url(#acc)" stroke-width="13.5" filter="url(#g)" opacity=".55"/>
+<rect x="33.75" y="95.5" width="188.5" height="74.75" rx="37.375" fill="url(#acc)"/>
+</g>
+<rect x="36" y="100" width="184" height="68" rx="34.0" fill="#040507"/>
+<rect x="68.0" y="96.25" width="120" height="3" rx="1.5" fill="url(#fl)"/>
+<circle cx="128" cy="97.75" r="14" fill="url(#pt)"/></g>
+<rect x="1" y="1" width="254" height="254" rx="57" fill="none" stroke="url(#rim)" stroke-width="2"/></svg>

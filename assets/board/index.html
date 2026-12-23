@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LumiBar</title>
+<link rel="icon" href="data:,">
+<!-- LumiBar dashboard (opens from the island). Settings live in the classic Settings window.
+     Standalone: no network at runtime, no libraries. API: docs/board-contract.md -->
+<style>
+:root{
+--sans:'Segoe UI Variable Text','Segoe UI Variable','Segoe UI',system-ui,sans-serif;
+--mono:'Cascadia Mono','Cascadia Code',Consolas,monospace;
+--ink:#141413;--sub:#6F6E68;--faint:#A3A29B;--line:#E2E1DB;
+--accent:#E8501A;--good:#2F9E44;
+--card:inset 0 1px 0 rgba(255,255,255,.95),0 10px 24px -14px rgba(70,60,40,.28),0 1px 3px rgba(70,60,40,.08);
+}
+html,body{margin:0;height:100%;overflow:hidden;background:#E7E6E1}
+button{font-family:inherit;color:inherit}
+#app{position:relative;width:100vw;height:100vh;min-width:1100px;min-height:740px;box-sizing:border-box;padding:22px 26px;overflow:hidden;color:var(--ink);font-family:var(--sans);
+  background:radial-gradient(120% 90% at 20% 0%,#F1F0EC 0%,#E7E6E1 60%,#E0DFD9 100%)}
+#view{height:100%;display:flex;flex-direction:column;gap:14px}
+.grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:184px 206px 1fr;gap:14px}
+.card{border-radius:20px;background:linear-gradient(180deg,#FBFAF7,#F3F2EE);box-shadow:var(--card);box-sizing:border-box;padding:16px 18px;display:flex;flex-direction:column;gap:9px;min-width:0;min-height:0;overflow:hidden}
+.rise{animation:rise .55s cubic-bezier(.2,.9,.25,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.span2{grid-column:span 2}
+.lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:1.4px;color:var(--sub);text-transform:uppercase}
+.mono{font-family:var(--mono)}
+.big{font-weight:600;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1}
+.sub{font-size:12.5px;color:var(--sub)}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;align-items:center;gap:10px;min-width:0}
+.grow{flex:1;min-width:0}
+.dot{width:8px;height:8px;border-radius:4px;flex-shrink:0}
+.pulse{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.bar{height:6px;border-radius:3px;background:#E4E3DD;overflow:hidden}
+.bar>span{display:block;height:100%;border-radius:3px;background:var(--ink);transition:width .6s cubic-bezier(.2,.9,.25,1)}
+.btn{height:32px;padding:0 14px;border:0;border-radius:9px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;
+  background:linear-gradient(180deg,#FFFFFF,#EFEEEA);box-shadow:inset 0 1px 0 #FFFFFF,0 0 0 1px #D3D2CB,0 2px 0 #CDCCC5;transition:transform .12s ease,filter .15s ease}
+.btn:hover{filter:brightness(1.03)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:linear-gradient(180deg,#2A2A28,#121211);color:#FFFFFF;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 1px #000000,0 2px 0 #000000}
+.btn.sel{background:linear-gradient(180deg,#2A2A28,#121211);color:#FFFFFF;box-shadow:inset 0 2px 4px rgba(0,0,0,.45),0 0 0 1px #000000}
+.btn[disabled]{opacity:.55;cursor:default}
+.link{height:22px;padding:0 9px;border:0;border-radius:7px;background:#FFFFFF;box-shadow:0 0 0 1px var(--line);font-size:11.5px;font-weight:600;cursor:pointer;flex-shrink:0;transition:background .15s ease}
+.link:hover{background:#F6F5F1}
+.item{display:flex;align-items:center;gap:12px;padding:8px 10px 8px 12px;border-radius:13px;background:#FFFFFF;box-shadow:0 0 0 1px var(--line)}
+.item.warn{background:#FFF4EE;box-shadow:0 0 0 1px rgba(232,80,26,.35)}
+.empty{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--sub)}
+.knob{position:relative;border:0;padding:0;border-radius:50%;cursor:ew-resize;flex-shrink:0;background:radial-gradient(circle,#DAD9D2 58%,#E8E7E1 72%);box-shadow:inset 0 2px 6px rgba(70,62,40,.2),inset 0 -1px 0 rgba(255,255,255,.85),0 0 0 1px #D2D1CA}
+.knob .cap{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 26%,#FFFFFF,#ECEBE5 50%,#C9C8C0);box-shadow:0 8px 14px -4px rgba(60,55,40,.45),0 0 0 1px #9A9991,inset 0 -3px 5px rgba(0,0,0,.12);transition:transform .3s cubic-bezier(.25,1.12,.4,1)}
+.knob.run .cap{transition:transform 1s linear}
+.knob .tick{position:absolute;width:3px;border-radius:2px;transition:background .25s ease,box-shadow .25s ease}
+.lever{position:relative;border:0;padding:0;cursor:pointer;flex-shrink:0;border-radius:9px;background:linear-gradient(180deg,#F3F2EE,#DAD9D2);box-shadow:inset 0 1px 0 #FFFFFF,0 0 0 1px #A9A89F,0 3px 6px -3px rgba(0,0,0,.35)}
+.lever .stick{position:absolute;left:50%;bottom:50%;border-radius:4px;background:linear-gradient(90deg,#8F8E86,#FFFFFF 40%,#B5B4AC);box-shadow:0 2px 3px rgba(0,0,0,.35),0 0 0 1px #77766F;transform-origin:50% 100%;transition:transform .32s cubic-bezier(.3,1.7,.4,1)}
+.lever .stick::after{content:'';position:absolute;left:-3px;right:-3px;top:-5px;height:10px;border-radius:5px;background:radial-gradient(circle at 35% 30%,#FFFFFF,#CFCEC6);box-shadow:0 2px 3px rgba(0,0,0,.3),0 0 0 1px #77766F}
+.lever .pivot{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:5px;background:radial-gradient(circle at 35% 30%,#6E6D66,#1A1A19)}
+.spin{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid #CFCEC7;border-top-color:var(--good);animation:spin .9s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hours{display:flex;align-items:flex-end;gap:2px;height:46px;border-bottom:1px solid var(--line)}
+.hours>span{flex:1;border-radius:2px 2px 0 0;background:var(--ink);min-height:2px;transition:height .5s ease}
+#toast{position:absolute;left:50%;bottom:18px;transform:translate(-50%,20px);opacity:0;z-index:70;max-width:640px;padding:9px 16px;border-radius:12px;background:#1A1A19;color:#F3F2EE;font-size:13px;transition:opacity .25s ease,transform .3s ease;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#err{display:none}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="view"></div>
+  <div id="toast" role="status"></div>
+  <pre id="err"></pre>
+</div>
+<script>
+'use strict';
+window.addEventListener('error', (e) => { document.getElementById('err').textContent += `${e.message} @${e.lineno}\n`; });
+
+// ───────────── transport ─────────────
+const TOKEN = new URLSearchParams(location.search).get('t') || '';
+let S = null, recvAt = 0, offline = false, first = true;
+let focusMin = null; // the dial's setting before Start (null: LumiBar's default)
+const busy = {};
+function take(state) { if (state && typeof state === 'object') { S = state; recvAt = performance.now(); } }
+async function post(path, body) {
+  try {
+    const r = await fetch(`${path}?t=${encodeURIComponent(TOKEN)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return await r.json();
+  } catch { return { ok: false, error: 'LumiBar is not answering.' }; }
+}
+// An action with a "working…" label on its button while it runs.
+async function act(id, name, args) {
+  if (busy[id]) return;
+  busy[id] = true;
+  render();
+  const r = await post('/api/act', args ? { name, args } : { name });
+  delete busy[id];
+  take(r.state);
+  if (!r.ok) toast(r.error || 'That did not work.');
+  else if (typeof r.result === 'string' && r.result) toast(r.result);
+  render();
+}
+async function setKey(key, value) {
+  if (S?.settings) S.settings[key] = value; // show it at once
+  render();
+  const r = await post('/api/set', { key, value });
+  take(r.state);
+  if (!r.ok) toast(r.error || 'Could not save that.');
+  render();
+}
+let pollT = 0;
+async function poll() {
+  clearTimeout(pollT);
+  try {
+    const r = await fetch(`/api/state?t=${encodeURIComponent(TOKEN)}`, { cache: 'no-store' });
+    if (r.ok) { take(await r.json()); offline = false; } else offline = true;
+  } catch { offline = true; }
+  render();
+  pollT = setTimeout(poll, document.hidden ? 5000 : 1000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+let toastT = 0;
+function toast(text) {
+  const el = document.getElementById('toast');
+  el.textContent = text;
+  el.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('on'), 3500);
+}
+
+// ───────────── DOM morph: keeps nodes (hover, animations) across 1 s renders ─────────────
+let H = [];
+const on = (fn) => H.push(fn) - 1;
+function morph(el, html) {
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  patch(el, t.content);
+}
+function patch(a, b) {
+  const an = [...a.childNodes], bn = [...b.childNodes];
+  bn.forEach((y, i) => {
+    const x = an[i];
+    if (!x) return a.appendChild(y);
+    if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName || (x.nodeType === 1 && x.getAttribute('data-k') !== y.getAttribute('data-k'))) return a.replaceChild(y, x);
+    if (x.nodeType !== 1) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; return; }
+    for (const { name, value } of [...y.attributes]) if (x.getAttribute(name) !== value) x.setAttribute(name, value);
+    for (const { name } of [...x.attributes]) if (!y.hasAttribute(name)) x.removeAttribute(name);
+    patch(x, y);
+  });
+  for (let i = an.length - 1; i >= bn.length; i--) a.removeChild(an[i]);
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-c]');
+  if (el && !el.disabled) H[Number(el.getAttribute('data-c'))]?.(e, el);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.close(); });
+// Dials: touchpads send many tiny deltas; sum them to a real notch, and space the steps out.
+let wheelSum = 0, wheelAt = 0;
+document.addEventListener('wheel', (e) => {
+  const el = e.target.closest('[data-w]');
+  if (!el) return;
+  e.preventDefault();
+  wheelSum += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+  const now = performance.now();
+  if (Math.abs(wheelSum) >= 100 && now - wheelAt > 90) {
+    const dir = wheelSum < 0 ? 1 : -1;
+    wheelSum = 0;
+    wheelAt = now;
+    H[Number(el.getAttribute('data-w'))]?.(dir);
+  }
+}, { passive: false });
+
+// ───────────── helpers ─────────────
+const ACCENT = '#E8501A', GOOD = '#2F9E44', GREY = '#BDBCB5', DASH = '—';
+const num = (v) => typeof v === 'number' && isFinite(v);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const two = (n) => String(n).padStart(2, '0');
+const nowS = () => (num(S?.now) ? S.now + (performance.now() - recvAt) / 1000 : Date.now() / 1000);
+const clock = (unix) => { const d = new Date(unix * 1000); const h = d.getHours(); return `${h % 12 || 12}:${two(d.getMinutes())} ${h >= 12 ? 'PM' : 'AM'}`; };
+const dur = (secs) => { const m = Math.max(0, Math.round(secs / 60)); return m >= 60 ? `${Math.floor(m / 60)}h ${two(m % 60)}m` : `${m}m`; };
+const gb = (x) => (num(x) ? `${x >= 10 ? Math.round(x) : x.toFixed(1)} GB` : DASH);
+const pct = (x) => (num(x) ? `${Math.round(x * 100)}%` : DASH);
+const label = (n) => { const s = String(n ?? '').replace(/\.exe$/i, ''); return s.charAt(0).toUpperCase() + s.slice(1); };
+const dot = (c, cls = '') => `<span class="dot ${cls}" style="background:${c};box-shadow:${c === GREY ? 'none' : `0 0 6px ${c}`}"></span>`;
+function btn(id, text, busyText, fn, { primary = false, sel = false } = {}) {
+  const b = busy[id];
+  return `<button class="btn${primary ? ' primary' : ''}${sel ? ' sel' : ''}" ${b ? 'disabled' : `data-c="${on(fn)}"`}>${esc(b ? busyText : text)}</button>`;
+}
+// A dial: ticks around, a pointer cap. Click the left half to lower, the right half to raise, or scroll.
+function knob(size, frac, aria, turn, running) {
+  const cap = size * 0.64, off = (size - cap) / 2, n = 13, half = size / 2;
+  const ticks = Array.from({ length: n }, (_, i) => { const f = i / (n - 1), lit = f <= frac + 1e-6; return `<span class="tick" style="left:${half - 1.5}px;top:3px;height:${i % 3 === 0 ? 9 : 5}px;background:${lit ? ACCENT : '#C4C3BB'};box-shadow:${lit ? `0 0 5px ${ACCENT}` : 'none'};transform-origin:1.5px ${half - 3}px;transform:rotate(${-150 + f * 300}deg)"></span>`; }).join('');
+  return `<button class="knob${running ? ' run' : ''}" aria-label="${esc(aria)}" ${running ? '' : `data-c="${on((e, el) => { const r = el.getBoundingClientRect(); turn(e.clientX < r.left + r.width / 2 ? -1 : 1); })}" data-w="${on(turn)}"`} style="width:${size}px;height:${size}px;cursor:${running ? 'default' : 'ew-resize'}">${ticks}<span class="cap" style="left:${off}px;top:${off}px;width:${cap}px;height:${cap}px;transform:rotate(${-150 + frac * 300}deg)"><span style="position:absolute;left:${cap / 2 - 4}px;top:2px;width:8px;height:${cap * 0.36}px;border-radius:4px;background:linear-gradient(180deg,#F47A45,#C9420F)"></span></span></button>`;
+}
+// A lever switch: up is on. `w`×`h` plate.
+function lever(isOn, aria, flip, w = 40, h = 64) {
+  return `<button class="lever" aria-label="${esc(aria)}: ${isOn ? 'on' : 'off'}" aria-pressed="${isOn}" data-c="${on(flip)}" style="width:${w}px;height:${h}px"><span class="pivot"></span><span class="stick" style="width:${w * 0.22}px;height:${h * 0.4}px;margin-left:-${w * 0.11}px;transform:rotate(${isOn ? -28 : 28}deg)"></span><span class="dot" style="position:absolute;left:50%;top:5px;margin-left:-3px;width:6px;height:6px;background:${isOn ? GOOD : GREY};box-shadow:${isOn ? `0 0 6px ${GOOD}` : 'none'}"></span></button>`;
+}
+const APP_NAMES = { windowsterminal: 'Terminal', 'windows terminal': 'Terminal', openconsole: 'Terminal', msedge: 'Edge', 'microsoft edge': 'Edge', chrome: 'Chrome', 'google chrome': 'Chrome', code: 'VS Code', explorer: 'File Explorer', claude: 'Claude', whatsapp: 'WhatsApp', spotify: 'Spotify', obsidian: 'Obsidian', notepad: 'Notepad', winword: 'Word', excel: 'Excel', powerpnt: 'PowerPoint', acrord32: 'Acrobat', discord: 'Discord', teams: 'Teams', 'ms-teams': 'Teams' };
+const appName = (n) => APP_NAMES[String(n ?? '').replace(/\.exe$/i, '').toLowerCase()] || label(n);
+const card = (k, cls, i, inner) => `<section class="card ${cls}${first ? ' rise' : ''}" data-k="${k}" style="animation-delay:${0.04 * i}s">${inner}</section>`;
+
+// ───────────── cards ─────────────
+function header() {
+  const d = new Date(nowS() * 1000);
+  const h = d.getHours();
+  const greet = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  return `<header class="row" style="height:44px;flex-shrink:0">
+    <div class="grow" style="display:flex;flex-direction:column;gap:2px">
+      <span class="sub">${d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${offline ? ' · <span style="color:var(--accent)">LumiBar isn’t answering</span>' : ''}</span>
+      <span style="font-size:23px;font-weight:600;letter-spacing:-.5px">${greet}</span>
+    </div>
+    ${btn('settings', 'Settings', 'Opening…', () => act('settings', 'open_old_settings'))}
+    <button class="btn" aria-label="Close" data-c="${on(() => window.close())}" style="width:32px;padding:0">✕</button>
+  </header>`;
+}
+
+function timeCard(i) {
+  const now = nowS();
+  const evs = (S?.calendar?.events || []).filter((e) => num(e.start) && (num(e.end) ? e.end : e.start) > now).sort((a, b) => a.start - b.start);
+  const [t, ap] = clock(now).split(' ');
+  const next = evs[0];
+  let right;
+  if (!next) right = `<div class="sub" style="margin-top:auto">Nothing else on your calendar today.</div>`;
+  else {
+    const live = next.start <= now;
+    const left = (live ? next.end : next.start) - now;
+    right = `<div style="display:flex;flex-direction:column;gap:6px;margin-top:auto">
+      <span class="lbl" style="color:${live ? 'var(--accent)' : 'var(--sub)'}">${live ? 'Happening now' : 'Next'}</span>
+      <span style="font-size:20px;font-weight:600" class="ell">${esc(next.title || 'Event')}</span>
+      <span class="sub">${clock(next.start)}${next.location ? ` · ${esc(next.location)}` : ''} · <b style="color:var(--ink)">${live ? `ends in ${dur(left)}` : `in ${dur(left)}`}</b>${next.link ? ` · ${btn('join', 'Join', 'Opening…', () => act('join', 'open_url', { url: next.link }))}` : ''}</span>
+      ${evs[1] ? `<span class="sub ell">Then ${esc(evs[1].title || 'event')} · ${clock(evs[1].start)}</span>` : ''}
+    </div>`;
+  }
+  return card('time', 'span2', i, `<div class="row" style="align-items:stretch;gap:28px;height:100%">
+    <div style="display:flex;flex-direction:column;justify-content:center;gap:6px">
+      <span class="big" style="font-size:68px">${t}<span style="font-size:22px;letter-spacing:0;margin-left:6px;color:var(--sub)">${ap}</span></span>
+    </div>
+    <div style="width:1px;background:var(--line)"></div>
+    <div class="grow" style="display:flex;flex-direction:column">${right}</div>
+  </div>`);
+}
+
+function focusCard(i) {
+  const f = S?.focus;
+  if (!f) return card('focus', '', i, `<span class="lbl">Focus</span><div class="empty">${DASH}</div>`);
+  const running = f.running && num(f.left_secs) && f.left_secs > 0;
+  const left = running ? Math.max(0, f.left_secs - (performance.now() - recvAt) / 1000) : 0;
+  const set = focusMin ?? f.default_min ?? 25;
+  const mins = running ? left / 60 : set;
+  const turn = (dir) => { focusMin = Math.max(5, Math.min(90, set + dir * 5)); render(); };
+  const quiet = S?.settings?.quiet;
+  const read = running ? `${two(Math.floor(left / 60))}:${two(Math.floor(left % 60))}` : `${set}:00`;
+  return card('focus', '', i, `<div class="row"><span class="lbl grow">Focus</span>${num(f.sessions_today) ? `<span class="sub">${f.sessions_today} today</span>` : ''}<button class="link" aria-label="Workspaces: save and restore window sets" ${busy.ws ? 'disabled' : `data-c="${on(() => act('ws', 'workspaces_open'))}"`}>Workspaces ›</button></div>
+    <div class="row" style="gap:14px;flex:1;min-height:0">
+      ${knob(108, Math.min(1, mins / 90), running ? `Focus: ${Math.ceil(left / 60)} minutes left` : `Focus length ${set} minutes. Click left to lower, right to raise, or scroll.`, turn, running)}
+      <div class="grow" style="display:flex;flex-direction:column;gap:8px">
+        <span class="big" style="font-size:30px">${read}</span>
+        <span class="sub" style="font-size:11.5px">${running ? 'Focusing. Notifications wait.' : 'Turn the dial, then start.'}</span>
+        <div>${running ? btn('focus', 'Stop', 'Stopping…', () => act('focus', 'focus_stop')) : btn('focus', 'Start', 'Starting…', () => act('focus', 'focus_start', { minutes: set }), { primary: true })}</div>
+      </div>
+      ${typeof quiet === 'boolean' ? `<div style="display:flex;flex-direction:column;align-items:center;gap:6px">${lever(quiet, 'Quiet', () => setKey('quiet', !quiet))}<span class="lbl" style="font-size:9px;color:${quiet ? 'var(--accent)' : 'var(--sub)'}">Quiet</span></div>` : ''}
+    </div>`);
+}
+
+function claudeCard(i) {
+  const c = S?.claude;
+  const all = c?.sessions || [];
+  const sessions = all.slice(0, 2);
+  const foot = [num(c?.today_secs) ? `${dur(c.today_secs)} today` : '', num(c?.prompts_today) ? `${c.prompts_today} prompts` : ''].filter(Boolean).join(' · ');
+  let body;
+  if (sessions.length) {
+    body = sessions.map((s) => {
+      const st = s.state === 'waiting' ? ['Waiting for you', ACCENT, 'pulse', 'Answer'] : s.state === 'working' ? ['Working', GOOD, '', 'Open'] : ['Idle', GREY, '', 'Resume'];
+      const since = num(s.since) ? ` · ${dur(nowS() - s.since)}` : '';
+      const args = s.id ? { id: s.id, project: s.project } : { project: s.project };
+      const step = s.state === 'working' && s.detail ? `<span class="row" style="gap:7px"><span class="spin"></span><span class="sub ell">${esc(s.detail)}</span></span>`
+        : s.state === 'waiting' && s.detail && !s.task ? `<span class="sub ell" style="color:var(--accent)">${esc(s.detail)}</span>` : '';
+      return `<div class="item${s.state === 'waiting' ? ' warn' : ''}" data-k="s-${esc(s.id || s.project)}" style="align-items:flex-start;padding:10px 10px 10px 12px">
+        <span style="display:flex;margin-top:5px">${dot(st[1], st[2])}</span>
+        <div class="grow" style="display:flex;flex-direction:column;gap:3px">
+          <span class="row" style="gap:8px"><b style="font-size:14px">${esc(s.project || 'Claude')}</b><span class="sub" style="color:${s.state === 'waiting' ? 'var(--accent)' : 'var(--sub)'}">${st[0]}${since}</span></span>
+          ${s.task ? `<span class="ell" style="font-size:12.5px;color:var(--ink)" title="${esc(s.task)}">“${esc(s.task)}”</span>` : ''}
+          ${step}
+        </div>
+        ${btn(`c-${s.id || s.project}`, st[3], 'Opening…', () => act(`c-${s.id || s.project}`, 'claude_open', args), { primary: s.state === 'waiting' })}
+      </div>`;
+    }).join('') + (all.length > 2 ? `<span class="sub" style="padding-left:4px">+${all.length - 2} more session${all.length > 3 ? 's' : ''}</span>` : '');
+  } else {
+    const recent = (c?.recent_projects || []).slice(0, 3);
+    body = `<div class="empty" style="flex-direction:column;gap:12px"><span>No Claude Code session running.</span>
+      ${recent.length ? `<div class="row">${recent.map((p) => btn(`n-${p.name}`, `Start in ${p.name}`, 'Opening…', () => act(`n-${p.name}`, 'claude_new', { project: p.name }))).join('')}</div>` : ''}</div>`;
+  }
+  return card('claude', 'span2', i, `<div class="row"><span class="lbl grow">Claude Code</span>${foot ? `<span class="sub">${foot}</span>` : ''}</div>
+    <div style="display:flex;flex-direction:column;gap:8px;flex:1;min-height:0">${body}</div>`);
+}
+
+function fixesCard(i) {
+  const fixes = []; // [id, title, note, button, busy text, action]
+  const w = S?.wifi;
+  if (w?.portal) fixes.push(['wifi', `Sign in to ${esc(w.ssid || 'Wi-Fi')}`, 'Campus Wi-Fi wants a sign-in.', 'Sign in', 'Signing in…', () => act('wifi', 'wifi_sign_in')]);
+  const d = S?.disk;
+  if (num(d?.junk_gb) && d.junk_gb >= 0.3 && num(d?.free_gb) && d.free_gb < 20) fixes.push(['clean', `Free up ${gb(d.junk_gb)}`, `${gb(d.free_gb)} left · temp files and caches`, 'Free up', 'Cleaning…', () => act('clean', 'clean_up')]);
+  const limit = num(S?.settings?.guard_threshold_gb) ? S.settings.guard_threshold_gb * 1024 : 2048;
+  const heavy = (S?.heavy || []).find((h) => num(h.mem_mb) && h.mem_mb >= limit);
+  if (heavy) fixes.push(['heavy', `${esc(heavy.label || appName(heavy.name))} is heavy`, `Using ${gb(heavy.mem_mb / 1024)} of memory`, 'Close it', 'Closing…', () => act('heavy', 'close_app', { name: heavy.name })]);
+  const body = fixes.length
+    ? fixes.map(([id, title, note, b, bb, fn]) => `<div class="item warn" data-k="fix-${id}" title="${note}">${dot(ACCENT)}<div class="grow" style="display:flex;flex-direction:column;gap:1px"><b class="ell" style="font-size:13px">${title}</b><span class="sub ell" style="font-size:11.5px">${note}</span></div>${btn(id, b, bb, fn, { primary: true })}</div>`).join('')
+    : `<div class="empty">${dot(GOOD)} All good. Nothing needs you.</div>`;
+  return card('fixes', '', i, `<div class="row"><span class="lbl grow">Needs you</span>${fixes.length ? `<span class="sub" style="color:var(--accent)">${fixes.length}</span>` : ''}</div>
+    <div style="display:flex;flex-direction:column;gap:8px;flex:1;min-height:0">${body}</div>`);
+}
+
+function healthCard(i) {
+  const b = S?.battery, m = S?.memory, c = S?.cpu, d = S?.disk;
+  const batt = num(b?.pct) ? b.pct : null;
+  const sub = !b ? DASH : b.charging ? 'Charging' : num(b.secs_left) ? `${dur(b.secs_left)} left` : 'On battery';
+  const used = num(d?.free_gb) && num(d?.total_gb) && d.total_gb > 0 ? 1 - d.free_gb / d.total_gb : null;
+  const meter = (name, frac, text) => `<div style="display:flex;flex-direction:column;gap:4px"><div class="row"><span class="sub grow">${name}</span><span class="mono" style="font-size:12px">${text}</span></div><div class="bar"><span style="width:${num(frac) ? Math.round(Math.min(1, Math.max(0, frac)) * 100) : 0}%;background:${num(frac) && frac > 0.85 ? 'var(--accent)' : 'var(--ink)'}"></span></div></div>`;
+  return card('health', '', i, `<span class="lbl">Laptop</span>
+    <div class="row" style="align-items:baseline;gap:10px"><span class="big" style="font-size:36px">${batt == null ? DASH : `${batt}%`}</span><span class="sub">${sub}</span></div>
+    ${meter('CPU', c?.load, pct(c?.load))}
+    ${meter('Memory', m?.load, pct(m?.load))}
+    ${meter('Disk', used, `${gb(d?.free_gb)} free`)}
+`);
+}
+
+function connCard(i) {
+  const w = S?.wifi, bt = S?.bluetooth, buds = S?.buds || [];
+  const bars = (n, c) => `<span style="display:flex;align-items:flex-end;gap:2px;height:16px;flex-shrink:0" aria-hidden="true">${[0.35, 0.55, 0.78, 1].map((h, k) => `<span style="width:4px;height:${h * 16}px;border-radius:1px;background:${k < n ? c : '#D8D7D1'}"></span>`).join('')}</span>`;
+  const gauge = (p, c) => `<span style="position:relative;width:26px;height:13px;border-radius:3px;box-shadow:0 0 0 1.5px #3A3A35;flex-shrink:0" aria-hidden="true"><span style="position:absolute;left:2px;top:2px;bottom:2px;width:${Math.max(0, Math.min(100, p)) * 0.2}px;border-radius:1px;background:${c}"></span><span style="position:absolute;right:-4px;top:4px;width:2px;height:5px;border-radius:1px;background:#3A3A35"></span></span>`;
+  let wifi;
+  if (!w) wifi = `<div class="item">${bars(0, GREY)}<span class="grow" style="font-size:13.5px;font-weight:600">Wi-Fi</span><span class="sub">${DASH}</span></div>`;
+  else {
+    const lit = w.online ? (num(w.bars) ? Math.max(1, Math.round((w.bars * 4) / 5)) : 4) : 0;
+    const c = w.portal || (w.on !== false && !w.online) ? ACCENT : GOOD;
+    const status = w.on === false ? 'Off' : w.portal ? 'Sign-in needed' : w.online ? 'Online' : 'No internet';
+    wifi = `<div class="item${w.portal ? ' warn' : ''}">${bars(lit, c)}<div class="grow" style="display:flex;flex-direction:column;gap:1px"><b class="ell" style="font-size:13.5px">${esc(w.ssid || 'Wi-Fi')}</b><span class="sub" style="font-size:11.5px;color:${c === ACCENT ? 'var(--accent)' : 'var(--sub)'}">${status}</span></div>${w.portal ? btn('wifi', 'Sign in', 'Signing in…', () => act('wifi', 'wifi_sign_in'), { primary: true }) : ''}</div>`;
+  }
+  const btOn = bt?.on;
+  const blue = `<div class="item"><span class="grow" style="display:flex;flex-direction:column;gap:1px"><b style="font-size:13.5px">Bluetooth</b><span class="sub" style="font-size:11.5px">${btOn == null ? DASH : btOn ? 'On' : 'Off'}</span></span>${typeof btOn === 'boolean' ? lever(btOn, 'Bluetooth', () => { bt.on = !btOn; render(); act('bt', 'bluetooth_set', { on: !btOn }); }, 30, 40) : ''}</div>`;
+  const bud = buds.length
+    ? buds.map((x) => { const low = num(x.pct) && x.pct <= 20; return `<div class="item">${gauge(num(x.pct) ? x.pct : 0, low ? ACCENT : GOOD)}<span class="grow ell" style="font-size:13.5px;font-weight:600">${esc(x.name || 'Buds')}</span><span class="mono" style="font-size:12px;color:${low ? 'var(--accent)' : 'var(--sub)'}">${num(x.pct) ? `${x.pct}%` : DASH}</span></div>`; }).join('')
+    : `<div class="item">${gauge(0, GREY)}<span class="grow" style="font-size:13.5px;font-weight:600">Buds</span><span class="sub">Not connected</span></div>`;
+  return card('conn', '', i, `<span class="lbl">Connections</span><div style="display:flex;flex-direction:column;gap:8px">${wifi}${blue}${bud}</div>`);
+}
+
+function screenCard(i) {
+  const s = S?.screentime;
+  const total = num(s?.total_ms) ? s.total_ms / 1000 : null;
+  const y = num(s?.yesterday_ms) ? s.yesterday_ms / 1000 : null;
+  const delta = total != null && y != null && y > 0 ? total - y : null;
+  const top = (s?.top || []).filter((a) => num(a.ms)).slice(0, 3);
+  const max = top.length ? top[0].ms : 1;
+  const hrs = Array.isArray(s?.hours) && s.hours.length === 24 ? s.hours : null;
+  const nowH = new Date(nowS() * 1000).getHours();
+  const hmax = hrs ? Math.max(...hrs, 1) : 1;
+  const chart = hrs ? `<div class="hours" title="Today, hour by hour">${hrs.map((ms, h) => `<span style="height:${h > nowH ? 2 : Math.max(2, Math.round((ms / hmax) * 44))}px;background:${h === nowH ? 'var(--accent)' : h > nowH ? '#E4E3DD' : 'var(--ink)'}"></span>`).join('')}</div>
+    <div class="row mono" style="justify-content:space-between;font-size:9.5px;color:var(--faint);margin-top:-6px"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>12 AM</span></div>` : '';
+  return card('screen', '', i, `<div class="row" style="align-items:baseline;gap:10px"><span class="lbl grow">Screen time today</span>${delta == null ? '' : `<span class="sub" style="font-size:11.5px;color:${delta <= 0 ? 'var(--good)' : 'var(--sub)'}">${delta <= 0 ? `${dur(-delta)} less` : `${dur(delta)} more`} than yesterday</span>`}<button class="link" aria-label="See all screen time" ${busy.st ? 'disabled' : `data-c="${on(() => act('st', 'screentime_open'))}"`}>See all ›</button></div>
+    <span class="big" style="font-size:32px">${total == null ? DASH : dur(total)}</span>
+    ${chart}
+    <div style="display:flex;flex-direction:column;gap:6px">${top.length ? top.map((a) => `<div class="row" style="gap:10px"><span class="ell" style="font-size:12.5px;width:96px">${esc(appName(a.app))}</span><div class="bar grow"><span style="width:${Math.round((a.ms / max) * 100)}%"></span></div><span class="mono" style="font-size:11.5px;color:var(--sub);width:52px;text-align:right">${dur(a.ms / 1000)}</span></div>`).join('') : `<span class="sub">${DASH}</span>`}</div>`);
+}
+
+// ───────────── render ─────────────
+function render() {
+  H = [];
+  morph(document.getElementById('view'), `${header()}<div class="grid">
+    ${timeCard(0)}${focusCard(1)}
+    ${claudeCard(2)}${fixesCard(3)}
+    ${healthCard(4)}${connCard(5)}${screenCard(6)}
+  </div>`);
+  if (S && first && !render.settling) render.settling = setTimeout(() => { first = false; }, 900); // let the entrance finish
+}
+setInterval(render, 1000);
+render();
+poll();
+</script>
+</body>
+</html>

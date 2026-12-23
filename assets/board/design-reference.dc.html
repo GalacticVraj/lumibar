@@ -1,0 +1,1227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LumiBar Board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+:root{
+--clay:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -3px 7px rgba(90,80,55,.07),0 14px 26px -14px rgba(80,70,45,.34),0 2px 5px rgba(80,70,45,.09);
+--clay-key:inset 0 1px 0 #FFFFFF,0 0 0 1px #C9C8C0,0 2px 0 #BCBBB3,0 5px 10px -4px rgba(60,55,40,.32);
+--clay-ink:inset 0 1px 0 rgba(255,255,255,.22),0 0 0 1px #000000,0 2px 0 #000000,0 6px 12px -4px rgba(0,0,0,.45);
+--well:inset 0 2px 6px rgba(70,62,40,.2),inset 0 -1px 0 rgba(255,255,255,.85),0 0 0 1px #D2D1CA;
+}
+.knob .cap{transition:transform .5s cubic-bezier(.3,1.7,.4,1)}
+.knob:hover .cap{box-shadow:0 6px 9px -2px rgba(60,55,40,.5),0 0 0 1px #7E7D76,inset 0 -2px 3px rgba(0,0,0,.15)!important}
+.knob:active .cap{transform-origin:50% 50%}
+.tick{transition:background .25s ease,box-shadow .25s ease}
+.tape{transition:transform .18s cubic-bezier(.3,1.7,.4,1),box-shadow .18s ease,background .25s ease,color .25s ease}
+.tape:active{transform:translateY(3px)!important}
+.rock{transition:transform .32s cubic-bezier(.3,1.6,.4,1)}
+.cap3{transition:transform .14s cubic-bezier(.3,1.7,.4,1),box-shadow .14s ease,background .25s ease}
+.cap3:active{transform:translateY(3px)!important;box-shadow:inset 0 2px 4px rgba(0,0,0,.25),0 0 0 1px #8F8E86,0 1px 0 #8F8E86!important}
+.pcap{transition:transform .14s ease,box-shadow .14s ease}
+.push:active .pcap{transform:translateY(2px) scale(.97);box-shadow:inset 0 2px 5px rgba(0,0,0,.3),0 0 0 1px #6E6D66!important}
+@keyframes zoomIn{from{opacity:0;transform:scale(.94) translateY(10px)}to{opacity:1;transform:none}}
+.zoom{animation:zoomIn .5s cubic-bezier(.2,.9,.25,1.05) both}
+.mrock{transition:transform .25s cubic-bezier(.3,1.6,.4,1)}
+.sinput{border:0;outline:none;background:transparent;font-family:inherit;color:#111111}
+.sinput:focus{box-shadow:0 2px 0 #E8501A}
+@keyframes slosh{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.slosh{animation:slosh 1.6s linear infinite}
+@keyframes powerA{0%{box-shadow:var(--clay),0 0 0 2px rgba(232,80,26,.55),0 0 46px rgba(232,80,26,.45)}100%{box-shadow:var(--clay)}}
+@keyframes powerB{0%{box-shadow:var(--clay),0 0 0 2px rgba(232,80,26,.55),0 0 46px rgba(232,80,26,.45)}100%{box-shadow:var(--clay)}}
+.pwA{animation:powerA 1s ease-out}
+.pwB{animation:powerB 1s ease-out}
+.lcd span{transition:color .3s ease}
+.lever{transition:transform .38s cubic-bezier(.3,1.8,.4,1)}
+.tank{transition:filter .2s ease}
+.tank:hover{filter:brightness(1.04)}
+.tank:active{filter:brightness(.97)}
+.row{transition:background .3s ease,box-shadow .3s ease}
+.led{background-image:radial-gradient(circle at 35% 30%,rgba(255,255,255,.95) 0 18%,rgba(255,255,255,0) 52%) !important}
+a{color:#111111}a:hover{color:#E8501A}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.card{animation:rise .65s cubic-bezier(.2,.9,.25,1) both;transition:transform .35s cubic-bezier(.2,.9,.25,1),box-shadow .35s ease}
+.card:hover{transform:translateY(-3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -3px 7px rgba(90,80,55,.07),0 22px 34px -16px rgba(80,70,45,.4),0 3px 6px rgba(80,70,45,.1)}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.bar{transform-origin:50% 100%;animation:grow .8s cubic-bezier(.2,.9,.25,1) both;transition:height .6s cubic-bezier(.2,.9,.25,1),background .4s ease}
+@keyframes growX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.hbar{transform-origin:0 50%;animation:growX .9s cubic-bezier(.2,.9,.25,1) both;transition:width .5s ease,background .4s ease}
+@keyframes draw{from{stroke-dashoffset:600}to{stroke-dashoffset:0}}
+.draw{stroke-dasharray:600;animation:draw 1.4s cubic-bezier(.3,.8,.2,1) both}
+.need{transition:max-width .6s cubic-bezier(.2,.9,.25,1),opacity .4s ease,padding .6s ease}
+.key{transition:transform .12s ease,box-shadow .12s ease,filter .2s ease}
+.key:hover{filter:brightness(1.04)}
+.key:active{transform:translateY(2px);box-shadow:inset 0 2px 5px rgba(0,0,0,.22),0 0 0 1px #BCBBB3 !important}
+.tab{transition:background .3s ease,color .3s ease}
+@keyframes clear{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+.clear{animation:clear .5s cubic-bezier(.2,1.3,.3,1) both}
+@keyframes page{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.page{animation:page .45s cubic-bezier(.2,.9,.25,1) both}
+.led{transition:background .3s ease,box-shadow .3s ease}
+.ab{position:relative;transition:opacity .4s ease,transform .35s cubic-bezier(.2,.9,.25,1),box-shadow .35s ease,background .3s ease}
+.ab:hover{z-index:20}
+.peek{opacity:0;pointer-events:none;transform:translateY(-6px) scale(.98);transition:opacity .25s ease,transform .3s cubic-bezier(.2,.9,.25,1)}
+.peek.up{transform:translateY(6px) scale(.98)}
+.ab:hover .peek{opacity:1;transform:none}
+.inst{transition:background .3s ease,box-shadow .3s ease}
+.inst:hover{background:linear-gradient(180deg,#E7E6E0,#F1F0EB) !important;box-shadow:var(--well),0 0 0 2px rgba(232,80,26,.22) !important}
+.inst:active{transform:scale(.985)}
+.inst:focus-visible{outline:2px solid #E8501A;outline-offset:2px}
+@keyframes vgrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.vbar{transform-origin:50% 100%;animation:vgrow .7s cubic-bezier(.2,.9,.25,1) both;transition:height .5s ease,background .3s ease}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.pulse{animation:pulse 1.4s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin 5s linear infinite}
+.sweep{animation:spin 2.6s linear infinite}
+@keyframes swingA{0%{transform:rotate(0)}15%{transform:rotate(22deg)}35%{transform:rotate(-16deg)}55%{transform:rotate(10deg)}75%{transform:rotate(-5deg)}100%{transform:rotate(0)}}
+@keyframes swingB{0%{transform:rotate(0)}15%{transform:rotate(22deg)}35%{transform:rotate(-16deg)}55%{transform:rotate(10deg)}75%{transform:rotate(-5deg)}100%{transform:rotate(0)}}
+.swingA{animation:swingA .9s ease both}
+.swingB{animation:swingB .9s ease both}
+@keyframes wave{0%{opacity:0;transform:scale(.7)}40%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
+.wave{transform-box:fill-box;transform-origin:0 50%;animation:wave 1.6s ease-out infinite}
+.wave.w2{animation-delay:.4s}
+.wave.w3{animation-delay:.8s}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.blink{transform-origin:32px 20px;animation:blink 4.5s ease-in-out infinite}
+.corner{transition:background .25s ease,box-shadow .25s ease,transform .2s cubic-bezier(.3,1.5,.4,1)}
+.corner:hover{transform:scale(1.25)}
+input.lim{-webkit-appearance:none;appearance:none;background:transparent;margin:0;cursor:ew-resize}
+input.lim::-webkit-slider-runnable-track{height:100%;background:transparent}
+input.lim::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:24px;margin-top:-10px;border-radius:4px;background:linear-gradient(90deg,transparent 6px,#E8501A 6px,#E8501A 8px,transparent 8px),linear-gradient(180deg,#FFFFFF,#D6D5CE);box-shadow:0 0 0 1px #7E7D76,0 3px 6px -1px rgba(0,0,0,.4),inset 0 1px 0 #FFFFFF}
+input.lim::-moz-range-thumb{width:14px;height:24px;border:0;border-radius:4px;background:linear-gradient(90deg,transparent 6px,#E8501A 6px,#E8501A 8px,transparent 8px),linear-gradient(180deg,#FFFFFF,#D6D5CE);box-shadow:0 0 0 1px #7E7D76,0 3px 6px -1px rgba(0,0,0,.4)}
+input.lim::-moz-range-track{background:transparent}
+</style>
+</helmet>
+<div onMouseMove="{{move}}" onMouseLeave="{{leave}}" style="width: 1100px; height: 740px; box-sizing: border-box; padding: 22px 26px; position: relative; background: radial-gradient(rgba(70,60,35,.04) 1px, transparent 1.3px) 0 0 / 4px 4px, radial-gradient(130% 90% at 25% 0%, #EFEEE9 0%, #E4E3DD 55%, #D9D8D1 100%); color: #111111; font-family: 'Instrument Sans', system-ui, sans-serif; border-radius: 26px; overflow: hidden; display: flex; flex-direction: column; gap: 14px;">
+
+  <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; z-index: 60; background: radial-gradient(circle 320px at {{mx}} {{my}}, rgba(255,255,250,.55), rgba(255,255,250,0) 70%); mix-blend-mode: soft-light; transition: opacity .4s ease; opacity: {{lightO}};"></div>
+  <div style="display: flex; align-items: center; gap: 14px; height: 46px; flex-shrink: 0; position: relative;">
+    <div style="display: flex; flex-direction: column; gap: 3px; width: 300px;">
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 1.5px; color: #77776F;">WED 19 NOV · {{clock}}</span>
+      <span style="font-size: 23px; font-weight: 600; letter-spacing: -.5px;">Good afternoon</span>
+    </div>
+    <div aria-hidden="true" style="position: absolute; left: 50%; top: -27px; transform: translateX(-50%); height: 30px; padding: 0 16px 0 12px; border-radius: 0 0 16px 16px; background: linear-gradient(180deg, #2C2C2A, #0B0B0A); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 12px 22px -10px rgba(0,0,0,.6); display: flex; align-items: center; gap: 9px; color: #F3F2EE; font-size: 12.5px; white-space: nowrap;">
+      <svg width="16" height="16" viewBox="0 0 36 36" class="spin"><path d="M18 2 L20.2 15.8 L34 18 L20.2 20.2 L18 34 L15.8 20.2 L2 18 L15.8 15.8 Z" fill="#E8501A"></path></svg>
+      <span>{{island}}</span>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8A8A82;">{{clockShort}}</span>
+    </div>
+    <span style="flex-grow: 1;"></span>
+    <div style="display: flex; padding: 3px; border-radius: 12px; background: #DAD9D3; box-shadow: var(--well);">
+      <sc-for list="{{tabs}}" as="tb" hint-placeholder-count="3">
+        <button class="tab" onClick="{{tb.click}}" style="height: 34px; padding: 0 13px; border-radius: 9px; border: 0; background: {{tb.bg}}; box-shadow: {{tb.sh}}; color: #111111; font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px;">{{tb.name}}<span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: {{tb.mc}}; font-weight: 500;">{{tb.meta}}</span></button>
+      </sc-for>
+    </div>
+    <button aria-label="Close" class="key" style="width: 34px; height: 34px; border-radius: 9px; border: 0; background: linear-gradient(180deg, #FFFFFF, #EFEEE9); box-shadow: var(--clay-key); color: #3A3A35; display: flex; align-items: center; justify-content: center; cursor: pointer;">
+      <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+    </button>
+  </div>
+
+  <sc-if value="{{isToday}}" hint-placeholder-val="{{true}}">
+    <div class="page" style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px;">
+      <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; height: 344px; flex-shrink: 0;">
+
+        <div class="card" style="border-radius: 20px; background: linear-gradient(180deg, #F8F7F3 0%, #EEEDE8 100%); box-shadow: var(--clay); padding: 18px 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; animation-delay: .05s;">
+          <div style="display: flex; align-items: center; gap: 9px;">
+            <svg width="18" height="18" viewBox="0 0 36 36" class="spin" aria-hidden="true"><path d="M18 2 L20.2 15.8 L34 18 L20.2 20.2 L18 34 L15.8 20.2 L2 18 L15.8 15.8 Z" fill="#E8501A"></path></svg>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; color: #77776F;">CLAUDE CODE</span>
+            <span style="flex-grow: 1;"></span>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #3A3A35;"><span style="font-weight: 600; color: #111111;">4h 10m</span> today · <span style="font-weight: 600; color: #111111;">38</span> prompts</span>
+          </div>
+          <sc-for list="{{cl.sessions}}" as="s" hint-placeholder-count="3">
+            <div class="row" style="display: flex; align-items: center; gap: 12px; height: 56px; flex-shrink: 0; padding: 0 9px 0 14px; border-radius: 13px; background: {{s.bg}}; box-shadow: {{s.sh}};">
+              <span class="led {{s.ledCls}}" style="width: 9px; height: 9px; border-radius: 5px; background: {{s.led}}; box-shadow: 0 0 8px {{s.led}}; flex-shrink: 0;"></span>
+              <span style="display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0;">
+                <span style="display: flex; gap: 8px; align-items: baseline;"><span style="font-size: 14px; font-weight: 600;">{{s.name}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: {{s.stc}};">{{s.status}}</span></span>
+                <span style="font-size: 12px; color: #77776F; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{s.detail}}</span>
+              </span>
+              <button class="cap3" onClick="{{s.click}}" style="height: 34px; min-width: 76px; padding: 0 14px; border: 0; border-radius: 8px; background: {{s.kbg}}; box-shadow: {{s.ksh}}; transform: translateY({{s.ky}}); color: {{s.kfg}}; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;">{{s.btn}}</button>
+            </div>
+          </sc-for>
+          <div style="display: flex; align-items: flex-end; gap: 3px; height: 34px; margin-top: 4px; border-bottom: 1px solid #CFCEC7;">
+            <sc-for list="{{cl.bars}}" as="b" hint-placeholder-count="24"><span class="bar" style="flex: 1; height: {{b.h}}; border-radius: 2px 2px 0 0; background: {{b.c}}; animation-delay: {{b.d}};"></span></sc-for>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-top: auto;">
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 1.2px; color: #77776F; width: 64px;">START IN</span>
+            <sc-for list="{{cl.projects}}" as="pj" hint-placeholder-count="4">
+              <button class="cap3" onClick="{{pj.click}}" style="flex: 1; min-width: 0; height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: {{pj.bg}}; box-shadow: {{pj.sh}}; transform: translateY({{pj.y}}); color: {{pj.fg}}; font-family: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{pj.name}}</button>
+            </sc-for>
+          </div>
+        </div>
+
+        <div class="card" style="border-radius: 20px; background: linear-gradient(180deg, #F8F7F3 0%, #EEEDE8 100%); box-shadow: var(--clay); padding: 18px 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; animation-delay: .11s;">
+          <div style="display: flex; align-items: center;">
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; color: #77776F;">STUDY &amp; FOCUS</span>
+            <span style="flex-grow: 1;"></span>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #77776F;">{{fx.sessions}}</span>
+          </div>
+          <div class="lcd" style="height: 58px; flex-shrink: 0; border-radius: 11px; background: linear-gradient(180deg, #2A2D25, #1A1D17); box-shadow: inset 0 2px 6px rgba(0,0,0,.65), 0 1px 0 rgba(255,255,255,.9); display: flex; align-items: center; gap: 14px; padding: 0 14px;">
+            <span style="display: flex; flex-direction: column; gap: 2px; flex: 1;">
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 1px; color: #7D8A6A;">NEXT · CN EXAM · ROOM 204</span>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #A9BF84;">4:00 PM · THEN CLUB 6:30</span>
+            </span>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 24px; font-weight: 600; color: #C9F07C; text-shadow: 0 0 9px rgba(201,240,124,.55); font-variant-numeric: tabular-nums;">{{fx.exam}}</span>
+          </div>
+          <div style="flex: 1; display: flex; align-items: center; gap: 18px;">
+            <button class="knob" aria-label="{{fx.aria}}" onClick="{{fx.turn}}" onWheel="{{fx.wheel}}" style="position: relative; width: 132px; height: 132px; flex-shrink: 0; border: 0; padding: 0; border-radius: 66px; background: radial-gradient(circle, #D9D8D1 58%, #E7E6E0 72%); box-shadow: var(--well); cursor: {{fx.cursor}};">
+              <sc-for list="{{fx.ticks}}" as="tk" hint-placeholder-count="13">
+                <span class="tick" style="position: absolute; left: 64.5px; top: 4px; width: 3px; height: {{tk.len}}; border-radius: 2px; background: {{tk.c}}; box-shadow: {{tk.g}}; transform-origin: 1.5px 62px; transform: rotate({{tk.a}});"></span>
+              </sc-for>
+              <span class="cap" style="position: absolute; left: 24px; top: 24px; width: 84px; height: 84px; border-radius: 42px; background: radial-gradient(circle at 35% 26%, #FFFFFF, #ECEBE5 50%, #C9C8C0); box-shadow: 0 10px 16px -4px rgba(60,55,40,.45), 0 0 0 1px #9A9991, inset 0 -3px 5px rgba(0,0,0,.12); transform: rotate({{fx.rot}}); transition: transform {{fx.speed}};">
+                <span style="position: absolute; left: 38px; top: 0; width: 8px; height: 30px; border-radius: 4px; background: linear-gradient(180deg, #F47A45, #C9420F); box-shadow: 0 2px 3px rgba(0,0,0,.25);"></span>
+                <span style="position: absolute; left: 30px; top: 30px; width: 24px; height: 24px; border-radius: 12px; background: radial-gradient(circle at 35% 30%, #FFFFFF, #DAD9D2); box-shadow: inset 0 1px 2px rgba(0,0,0,.15);"></span>
+              </span>
+            </button>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px;">
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 30px; font-weight: 600; letter-spacing: -1px; font-variant-numeric: tabular-nums;">{{fx.read}}</span>
+              <span style="font-size: 12.5px; color: #3A3A35; line-height: 1.4;">{{fx.note}}</span>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <sc-for list="{{fx.tags}}" as="tg" hint-placeholder-count="2">
+                  <span style="height: 22px; padding: 0 8px; border-radius: 6px; background: {{tg.bg}}; color: {{tg.fg}}; font-family: 'IBM Plex Mono', monospace; font-size: 10px; display: inline-flex; align-items: center; gap: 5px;"><span class="led" style="width: 5px; height: 5px; border-radius: 3px; background: {{tg.led}};"></span>{{tg.t}}</span>
+                </sc-for>
+              </div>
+              <button class="cap3" onClick="{{fx.go}}" style="height: 38px; border: 0; border-radius: 9px; background: {{fx.kbg}}; box-shadow: {{fx.ksh}}; color: {{fx.kfg}}; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;">{{fx.btn}}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="flex: 1; min-height: 0; border-radius: 20px; background: linear-gradient(180deg, #F8F7F3 0%, #EEEDE8 100%); box-shadow: var(--clay); padding: 16px 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; animation-delay: .17s;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; color: #77776F;">QUICK FIXES</span>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: {{qf.nc}};">{{qf.need}}</span>
+        </div>
+        <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
+
+          <div style="border-radius: 14px; background: linear-gradient(180deg, #E4E3DD, #EDECE7); box-shadow: var(--well); padding: 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 7px;"><span class="led" style="width: 7px; height: 7px; border-radius: 4px; background: {{qf.wifi.led}}; box-shadow: 0 0 6px {{qf.wifi.led}};"></span><span style="font-size: 13.5px; font-weight: 600;">Wi-Fi</span></div>
+            <button class="push" aria-label="{{qf.wifi.title}}" onClick="{{qf.wifi.act}}" style="position: relative; align-self: center; width: 76px; height: 76px; border: 0; padding: 0; border-radius: 38px; background: radial-gradient(circle, #D6D5CE 60%, #E4E3DD 75%); box-shadow: var(--well); cursor: pointer;">
+              <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true" style="position: absolute; inset: 0;"><circle cx="38" cy="38" r="34" fill="none" stroke="#CFCEC7" stroke-width="4"></circle><circle cx="38" cy="38" r="34" fill="none" stroke="{{qf.wifi.ringC}}" stroke-width="4" stroke-linecap="round" stroke-dasharray="{{qf.wifi.dash}}" transform="rotate(-90 38 38)" style="transition: stroke-dasharray .1s linear;"></circle></svg>
+              <span class="pcap" style="position: absolute; left: 14px; top: 14px; width: 48px; height: 48px; border-radius: 24px; background: radial-gradient(circle at 35% 28%, #4A4A46, #1A1A19 65%); box-shadow: 0 6px 10px -2px rgba(0,0,0,.5), 0 0 0 1px #000000, inset 0 1px 0 rgba(255,255,255,.25); display: flex; align-items: center; justify-content: center;">
+                <svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><path d="M2 6 Q11 -2 20 6 M5 9.5 Q11 4 17 9.5 M8 13 Q11 10.5 14 13" stroke="{{qf.wifi.led}}" stroke-width="2" fill="none" stroke-linecap="round"></path><circle cx="11" cy="16" r="1.6" fill="{{qf.wifi.led}}"></circle></svg>
+              </span>
+            </button>
+            <span style="display: flex; flex-direction: column; gap: 2px; margin-top: auto;"><span style="font-size: 12.5px; font-weight: 600;">{{qf.wifi.title}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; color: #77776F;">{{qf.wifi.sub}}</span></span>
+          </div>
+
+          <div style="border-radius: 14px; background: linear-gradient(180deg, #E4E3DD, #EDECE7); box-shadow: var(--well); padding: 14px; box-sizing: border-box; display: flex; gap: 14px;">
+            <button class="tank" aria-label="{{qf.space.aria}}" onMouseDown="{{qf.space.down}}" onMouseUp="{{qf.space.up}}" onMouseLeave="{{qf.space.up}}" style="position: relative; width: 58px; flex-shrink: 0; border: 0; padding: 0; border-radius: 12px; background: linear-gradient(90deg, #D3D2CB, #ECEBE6 40%, #D9D8D1); box-shadow: inset 0 0 0 2px #8F8E86, inset 0 3px 8px rgba(0,0,0,.18), 0 6px 10px -5px rgba(0,0,0,.35); overflow: hidden; cursor: grab;">
+              <span style="position: absolute; left: 4px; right: 4px; bottom: 4px; height: {{qf.space.used}}; border-radius: 0 0 8px 8px; background: linear-gradient(90deg, #0F0F0E, #3A3A37 45%, #111111);"></span>
+              <span style="position: absolute; left: 4px; right: 4px; bottom: {{qf.space.used}}; height: {{qf.space.junk}}; background: linear-gradient(90deg, #C9420F, #F47A45 45%, #D9480F); transition: height .08s linear;">
+                <span class="slosh" style="position: absolute; left: 0; top: -5px; width: 200%; height: 6px; opacity: {{qf.space.waveO}};"><svg width="100%" height="6" viewBox="0 0 200 6" preserveAspectRatio="none" aria-hidden="true"><path d="M0 3 Q12.5 0 25 3 T50 3 T75 3 T100 3 T125 3 T150 3 T175 3 T200 3 L200 6 L0 6 Z" fill="#F47A45"></path></svg></span>
+              </span>
+              <span style="position: absolute; left: 9px; top: 8px; bottom: 8px; width: 6px; border-radius: 3px; background: linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,.1)); pointer-events: none;"></span>
+            </button>
+            <span style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+              <span style="display: flex; align-items: center; gap: 7px;"><span class="led" style="width: 7px; height: 7px; border-radius: 4px; background: {{qf.space.led}}; box-shadow: 0 0 6px {{qf.space.led}};"></span><span style="font-size: 13.5px; font-weight: 600;">Space</span></span>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 600;">{{qf.space.free}}</span>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; color: #77776F;">FREE OF 256 GB</span>
+              <span style="font-size: 12px; color: #3A3A35; line-height: 1.4; margin-top: auto;">{{qf.space.note}}</span>
+            </span>
+          </div>
+
+          <div style="border-radius: 14px; background: linear-gradient(180deg, #E4E3DD, #EDECE7); box-shadow: var(--well); padding: 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 7px;"><span class="led" style="width: 7px; height: 7px; border-radius: 4px; background: {{qf.heavy.led}}; box-shadow: 0 0 6px {{qf.heavy.led}};"></span><span style="font-size: 13.5px; font-weight: 600;">Heavy apps</span><span style="flex-grow: 1;"></span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #3A3A35;">CPU {{qf.heavy.cpu}}</span></div>
+            <sc-for list="{{qf.heavy.rows}}" as="hv" hint-placeholder-count="2">
+              <div style="display: flex; flex-direction: column; gap: 5px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span style="font-size: 12.5px; font-weight: 600; flex: 1;">{{hv.name}}</span>
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #77776F;">{{hv.mem}}</span>
+                  <button class="cap3" onClick="{{hv.click}}" style="height: 26px; padding: 0 10px; border: 0; border-radius: 7px; background: {{hv.bg}}; box-shadow: {{hv.sh}}; transform: translateY({{hv.y}}); color: {{hv.fg}}; font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer;">{{hv.btn}}</button>
+                </div>
+                <span style="height: 6px; border-radius: 3px; background: #D3D2CB; box-shadow: inset 0 1px 2px rgba(0,0,0,.15);"><span style="display: block; height: 100%; width: {{hv.w}}; border-radius: 3px; background: {{hv.c}}; transition: width .6s cubic-bezier(.2,.9,.25,1);"></span></span>
+              </div>
+            </sc-for>
+            <span style="font-size: 12px; color: #77776F; margin-top: auto;">{{qf.heavy.note}}</span>
+          </div>
+
+          <div style="border-radius: 14px; background: linear-gradient(180deg, #E4E3DD, #EDECE7); box-shadow: var(--well); padding: 14px; box-sizing: border-box; display: flex; gap: 14px; align-items: center;">
+            <button aria-label="{{qf.quiet.aria}}" onClick="{{qf.quiet.flip}}" style="position: relative; width: 56px; height: 120px; flex-shrink: 0; border: 0; padding: 0; border-radius: 12px; background: linear-gradient(180deg, #F3F2EE, #DAD9D2); box-shadow: inset 0 1px 0 #FFFFFF, 0 0 0 1px #A9A89F, 0 5px 10px -4px rgba(0,0,0,.35); cursor: pointer;">
+              <span style="position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 9px; background: radial-gradient(circle at 35% 30%, #6E6D66, #1A1A19); box-shadow: inset 0 1px 2px rgba(0,0,0,.6);"></span>
+              <span class="lever" style="position: absolute; left: 50%; top: 50%; width: 14px; height: 50px; margin-left: -7px; margin-top: -50px; border-radius: 7px; background: linear-gradient(90deg, #8F8E86, #FFFFFF 40%, #B5B4AC); box-shadow: 0 2px 4px rgba(0,0,0,.35), 0 0 0 1px #77766F; transform-origin: 50% 100%; transform: rotate({{qf.quiet.rot}});">
+                <span style="position: absolute; left: -4px; top: -6px; width: 22px; height: 14px; border-radius: 7px; background: radial-gradient(circle at 35% 30%, #FFFFFF, #CFCEC6); box-shadow: 0 2px 4px rgba(0,0,0,.35), 0 0 0 1px #77766F;"></span>
+              </span>
+              <span style="position: absolute; left: 0; right: 0; top: 6px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600; color: {{qf.quiet.onC}};">ON</span>
+              <span style="position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600; color: {{qf.quiet.offC}};">OFF</span>
+            </button>
+            <span style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+              <span style="display: flex; align-items: center; gap: 7px;"><span class="led" style="width: 7px; height: 7px; border-radius: 4px; background: {{qf.quiet.led}}; box-shadow: {{qf.quiet.glow}};"></span><span style="font-size: 13.5px; font-weight: 600;">Quiet</span></span>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #3A3A35;">{{qf.quiet.state}}</span>
+              <span style="font-size: 12px; color: #3A3A35; line-height: 1.4;">{{qf.quiet.note}}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isOverview}}" hint-placeholder-val="{{true}}">
+    <div class="page" style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px;">
+
+      <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 14px; height: 340px; flex-shrink: 0;">
+        <div class="card" style="border-radius: 20px; background: linear-gradient(180deg, #F8F7F3 0%, #EEEDE8 100%); box-shadow: var(--clay); padding: 18px 22px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; animation-delay: .1s;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; color: #77776F;">SCREEN TIME</span>
+            <span style="flex-grow: 1;"></span>
+            <div style="display: flex; padding: 2px; border-radius: 8px; background: #E1E0DA; box-shadow: var(--well);">
+              <sc-for list="{{segs}}" as="g" hint-placeholder-count="2">
+                <button class="tab" onClick="{{g.click}}" style="height: 26px; padding: 0 12px; border-radius: 6px; border: 0; background: {{g.bg}}; box-shadow: {{g.sh}}; color: #111111; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;">{{g.name}}</button>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display: flex; align-items: baseline; gap: 12px;">
+            <span style="font-size: 42px; font-weight: 600; letter-spacing: -1.5px; line-height: 1; font-variant-numeric: tabular-nums;">{{st.total}}</span>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: {{st.dc}};">{{st.delta}}</span>
+          </div>
+          <div style="display: flex; align-items: flex-end; gap: {{st.gap}}; height: 72px; border-bottom: 1px solid #CFCEC7;">
+            <sc-for list="{{st.bars}}" as="b" hint-placeholder-count="24">
+              <span class="bar" style="flex: 1; height: {{b.h}}; border-radius: 2px 2px 0 0; background: {{b.c}}; animation-delay: {{b.d}};"></span>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 9px; margin-top: 4px;">
+            <sc-for list="{{st.apps}}" as="a" hint-placeholder-count="3">
+              <div style="display: flex; align-items: center; gap: 12px; font-size: 13px;">
+                <span style="width: 74px; font-weight: 500;">{{a.name}}</span>
+                <span style="flex: 1; height: 6px; border-radius: 1px; background: #DEDDD7; position: relative;">
+                  <span class="hbar" style="display: block; height: 100%; width: {{a.w}}; border-radius: 1px; background: {{a.c}}; animation-delay: {{a.d}};"></span>
+                  <sc-if value="{{a.hasLimit}}" hint-placeholder-val="{{false}}">
+                    <label for="yt-limit" style="position: absolute; left: -9999px;">YouTube daily limit</label>
+                    <input id="yt-limit" class="lim" type="range" min="0" max="185" step="5" value="{{a.limit}}" onChange="{{a.change}}" style="position: absolute; left: 0; right: 0; top: -6px; width: 100%; height: 18px;">
+                  </sc-if>
+                </span>
+                <span style="width: 96px; text-align: right; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: {{a.tc}};">{{a.time}}</span>
+              </div>
+            </sc-for>
+          </div>
+          <span style="font-size: 12px; color: #8A8A82; margin-top: auto;">Drag the orange mark on YouTube to set a daily limit.</span>
+        </div>
+
+        <div class="card" style="border-radius: 20px; background: linear-gradient(180deg, #F8F7F3 0%, #EEEDE8 100%); box-shadow: var(--clay); padding: 18px 22px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; animation-delay: .16s;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; color: #77776F;">PERFORMANCE</span>
+            <span style="flex-grow: 1;"></span>
+            <span style="display: flex; align-items: center; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #3A3A35;"><span class="led" style="width: 7px; height: 7px; border-radius: 4px; background: {{pf.led}}; box-shadow: 0 0 6px {{pf.led}};"></span>{{pf.tag}}</span>
+          </div>
+          <div style="display: flex; align-items: baseline; gap: 8px;">
+            <span style="font-size: 42px; font-weight: 600; letter-spacing: -1.5px; line-height: 1; font-variant-numeric: tabular-nums;">{{pf.cpu}}</span>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #77776F;">CPU · RAM {{pf.ram}}</span>
+          </div>
+          <svg width="100%" height="64" viewBox="0 0 220 56" preserveAspectRatio="none" aria-hidden="true" style="border-bottom: 1px solid #CFCEC7;">
+            <path d="{{pf.area}}" fill="#111111" fill-opacity=".06"></path>
+            <path class="draw" d="{{pf.line}}" fill="none" stroke="#111111" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"></path>
+          </svg>
+          <div style="margin-top: auto; display: flex; align-items: center; gap: 10px;">
+            <span style="display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 2px;">
+              <span style="font-size: 11.5px; color: #77776F;">{{pf.heavyLabel}}</span>
+              <span style="font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{pf.heavy}}</span>
+            </span>
+            <button class="key" onClick="{{pf.close}}" style="height: 32px; padding: 0 14px; border-radius: 8px; border: 0; background: {{pf.btnBg}}; color: {{pf.btnFg}}; box-shadow: {{pf.btnSh}}; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;">{{pf.btn}}</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; flex: 1; min-height: 0;">
+        <div class="card" style="border-radius: 20px; background: linear-gradient(180deg, #F8F7F3 0%, #EEEDE8 100%); box-shadow: var(--clay); padding: 18px 22px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; animation-delay: .22s;">
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; color: #77776F;">BATTERY</span>
+          <div style="display: flex; align-items: baseline; gap: 8px;">
+            <span style="font-size: 36px; font-weight: 600; letter-spacing: -1.2px; line-height: 1; font-variant-numeric: tabular-nums;">{{bat.pct}}</span>
+            <span style="font-size: 12.5px; color: #77776F;">lasts until ~7:10 PM</span>
+          </div>
+          <div style="height: 12px; border-radius: 6px; background: #DEDDD7; box-shadow: var(--well); position: relative; margin-top: auto;">
+            <span class="hbar" style="display: block; height: 100%; width: 62%; border-radius: 6px; background: linear-gradient(180deg, #3A3A37, #0F0F0E); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); animation-delay: .4s;"></span>
+            <label for="bat-limit" style="position: absolute; left: -9999px;">Remind me to unplug at</label>
+            <input id="bat-limit" class="lim" type="range" min="0" max="100" step="5" value="{{bat.limit}}" onChange="{{bat.change}}" style="position: absolute; left: 0; right: 0; top: -4px; width: 100%; height: 18px;">
+          </div>
+          <span style="font-size: 12px; color: #77776F;">Unplug reminder at <span style="font-family: 'IBM Plex Mono', monospace; color: #111111; font-weight: 600;">{{bat.limit}}%</span></span>
+        </div>
+
+        <div class="card" style="border-radius: 20px; background: linear-gradient(180deg, #F8F7F3 0%, #EEEDE8 100%); box-shadow: var(--clay); padding: 18px 22px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; animation-delay: .28s;">
+          <div style="display: flex; align-items: center;">
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; color: #77776F;">NEXT UP</span>
+            <span style="flex-grow: 1;"></span>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #E8501A; font-weight: 600;">in {{next.left}}</span>
+          </div>
+          <span style="font-size: 22px; font-weight: 600; letter-spacing: -.4px;">CN Exam</span>
+          <span style="font-size: 12.5px; color: #77776F;">4:00 PM · Room 204</span>
+          <div style="margin-top: auto; display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #D7D6CF; box-shadow: var(--well);">
+            <sc-for list="{{next.opts}}" as="o" hint-placeholder-count="4">
+              <button class="tape" onClick="{{o.click}}" style="flex: 1; height: 34px; border: 0; border-radius: 7px; background: {{o.bg}}; box-shadow: {{o.sh}}; transform: translateY({{o.y}}); color: {{o.fg}}; font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;">
+                <span class="led" style="width: 12px; height: 3px; border-radius: 2px; background: {{o.led}}; box-shadow: {{o.glow}};"></span>{{o.name}}
+              </button>
+            </sc-for>
+          </div>
+        </div>
+
+        <div class="card" style="border-radius: 20px; background: linear-gradient(180deg, #F8F7F3 0%, #EEEDE8 100%); box-shadow: var(--clay); padding: 18px 22px; box-sizing: border-box; display: flex; flex-direction: column; gap: 11px; animation-delay: .34s;">
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; color: #77776F;">CONNECTED</span>
+          <sc-for list="{{conn}}" as="c" hint-placeholder-count="3">
+            <div style="display: flex; align-items: center; gap: 10px; font-size: 13.5px; padding-bottom: 9px; border-bottom: 1px solid #DEDDD7;">
+              <span class="led" style="width: 7px; height: 7px; border-radius: 4px; background: {{c.c}}; box-shadow: {{c.glow}};"></span>
+              <span style="font-weight: 500;">{{c.name}}</span>
+              <span style="flex-grow: 1;"></span>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: #77776F;">{{c.state}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isLook}}" hint-placeholder-val="{{false}}">
+    <div class="page" style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px;">
+      <div style="display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; height: 250px; flex-shrink: 0;">
+        <div class="card" style="border-radius: 20px; background: linear-gradient(180deg, #F8F7F3 0%, #EEEDE8 100%); box-shadow: var(--clay); padding: 12px; box-sizing: border-box; animation-delay: .05s;">
+          <div onMouseLeave="{{lk.unhover}}" style="position: relative; height: 100%; border-radius: 12px; overflow: hidden; background: {{lk.wall}}; box-shadow: inset 0 2px 8px rgba(0,0,0,.25);">
+            <span style="position: absolute; left: 12%; top: 18%; width: 160px; height: 160px; border-radius: 80px; background: {{lk.blobA}}; filter: blur(4px);"></span>
+            <span style="position: absolute; right: 14%; top: 34%; width: 120px; height: 120px; border-radius: 60px; background: {{lk.blobB}}; filter: blur(4px);"></span>
+            <span style="position: absolute; left: 50%; top: 0; transform: translateX(-50%); height: 22px; padding: 0 14px; border-radius: 0 0 12px 12px; background: #0B0B0A; color: #F3F2EE; font-size: 10.5px; display: flex; align-items: center; gap: 6px;"><span style="width: 6px; height: 6px; border-radius: 3px; background: {{lk.accent}};"></span>nexus · Claude working</span>
+            <span style="position: absolute; left: 14px; top: 12px; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: 1.2px; color: {{lk.labelC}};">LIVE PREVIEW · HOVER THE DOCK</span>
+            <div style="position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: flex-end; gap: {{lk.gap}}; padding: 8px 10px; border-radius: {{lk.radius}}; background: {{lk.dockBg}}; backdrop-filter: blur({{lk.blur}}); -webkit-backdrop-filter: blur({{lk.blur}}); box-shadow: {{lk.dockSh}}; transition: all {{lk.speed}} cubic-bezier(.3,1.4,.4,1);">
+              <sc-for list="{{lk.icons}}" as="ic" hint-placeholder-count="7">
+                <span onMouseEnter="{{ic.hover}}" style="width: {{ic.s}}; height: {{ic.s}}; border-radius: {{ic.r}}; background: {{ic.bg}}; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 3px 6px -2px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; color: #FFFFFF; font-family: 'IBM Plex Mono', monospace; font-size: {{ic.fs}}; font-weight: 600; transition: width {{lk.speed}} cubic-bezier(.3,1.5,.4,1), height {{lk.speed}} cubic-bezier(.3,1.5,.4,1); flex-shrink: 0;">{{ic.g}}</span>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="border-radius: 20px; background: linear-gradient(180deg, #F8F7F3 0%, #EEEDE8 100%); box-shadow: var(--clay); padding: 16px 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; animation-delay: .1s;">
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; color: #77776F;">THEME</span>
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;">
+            <sc-for list="{{lk.themes}}" as="th" hint-placeholder-count="4">
+              <button class="cap3" onClick="{{th.click}}" style="height: 74px; border: 0; padding: 6px; border-radius: 10px; background: linear-gradient(180deg, #FFFFFF, #ECEBE5); box-shadow: {{th.sh}}; transform: translateY({{th.y}}); cursor: pointer; display: flex; flex-direction: column; gap: 5px;">
+                <span style="flex: 1; width: 100%; border-radius: 6px; background: {{th.sw}}; box-shadow: inset 0 1px 3px rgba(0,0,0,.25);"></span>
+                <span style="font-family: inherit; font-size: 11px; font-weight: 600; color: #111111;">{{th.name}}</span>
+              </button>
+            </sc-for>
+          </div>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; color: #77776F; margin-top: 2px;">ACCENT</span>
+          <div style="display: flex; gap: 10px;">
+            <sc-for list="{{lk.accents}}" as="ac" hint-placeholder-count="6">
+              <button aria-label="{{ac.name}}" onClick="{{ac.click}}" style="width: 34px; height: 34px; border: 0; padding: 0; border-radius: 17px; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.7) 0 12%, {{ac.c}} 45%, {{ac.d}}); box-shadow: {{ac.sh}}; transform: translateY({{ac.y}}); cursor: pointer; transition: transform .15s cubic-bezier(.3,1.7,.4,1), box-shadow .15s ease;"></button>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="border-radius: 20px; background: linear-gradient(180deg, #F8F7F3 0%, #EEEDE8 100%); box-shadow: var(--clay); padding: 14px 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; animation-delay: .15s;">
+        <div style="display: flex; align-items: center; gap: 10px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; color: #77776F;">CONSOLE</span><span style="font-size: 12px; color: #77776F;">Click a knob's left or right side, or scroll over it. The preview follows.</span></div>
+        <div style="display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px;">
+          <sc-for list="{{lk.knobs}}" as="kn" hint-placeholder-count="8">
+            <div style="border-radius: 14px; background: linear-gradient(180deg, #E4E3DD, #EDECE7); box-shadow: var(--well); padding: 10px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 7px;">
+              <button class="knob" aria-label="{{kn.aria}}" onClick="{{kn.click}}" onWheel="{{kn.wheel}}" style="position: relative; width: 58px; height: 58px; border: 0; padding: 0; border-radius: 29.0px; background: radial-gradient(circle, #DCDBD4 55%, #E6E5DF 70%); box-shadow: var(--well); cursor: ew-resize; flex-shrink: 0;">
+                <sc-for list="{{kn.ticks}}" as="tk" hint-placeholder-count="11">
+                  <span class="tick" style="position: absolute; left: 28.0px; top: 2px; width: 2px; height: 5px; border-radius: 1px; background: {{tk.c}}; box-shadow: {{tk.g}}; transform-origin: 1px 27.0px; transform: rotate({{tk.a}});"></span>
+                </sc-for>
+                <span class="cap" style="position: absolute; left: 10px; top: 10px; width: 38px; height: 38px; border-radius: 19.0px; background: repeating-conic-gradient(from 0deg, rgba(0,0,0,.07) 0 6deg, rgba(255,255,255,.08) 6deg 12deg), radial-gradient(circle at 35% 28%, #FFFFFF, #DEDDD6 55%, #A6A59C); box-shadow: 0 5px 8px -2px rgba(60,55,40,.5), 0 0 0 1px #8A8981, inset 0 -2px 3px rgba(0,0,0,.15); transform: rotate({{kn.rot}});">
+                  <span style="position: absolute; left: 18.0px; top: 3px; width: 2px; height: 10px; border-radius: 1px; background: #E8501A; box-shadow: 0 0 4px rgba(232,80,26,.6);"></span>
+                </span>
+              </button>
+              <span class="lcd" style="width: 100%; box-sizing: border-box; padding: 3px 0; border-radius: 5px; background: linear-gradient(180deg, #2A2D25, #1A1D17); box-shadow: inset 0 2px 6px rgba(0,0,0,.65), 0 1px 0 rgba(255,255,255,.9); text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; color: #C9F07C; text-shadow: 0 0 6px rgba(201,240,124,.5);">{{kn.read}}</span>
+              <span style="font-size: 11px; font-weight: 600; color: #3A3A35; white-space: nowrap;">{{kn.name}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div class="card" style="flex: 1; min-height: 0; border-radius: 20px; background: linear-gradient(180deg, #F8F7F3 0%, #EEEDE8 100%); box-shadow: var(--clay); padding: 14px 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; animation-delay: .2s;">
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; color: #77776F;">TASKBAR &amp; WINDOWS</span>
+        <div style="flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px;">
+          <sc-for list="{{lk.levers}}" as="lv" hint-placeholder-count="6">
+            <div style="border-radius: 14px; background: linear-gradient(180deg, #E4E3DD, #EDECE7); box-shadow: var(--well); padding: 10px 12px; display: flex; align-items: center; gap: 12px;">
+              <button aria-label="{{lv.aria}}" onClick="{{lv.flip}}" style="position: relative; width: 44px; height: 78px; flex-shrink: 0; border: 0; padding: 0; border-radius: 10px; background: linear-gradient(180deg, #F3F2EE, #DAD9D2); box-shadow: inset 0 1px 0 #FFFFFF, 0 0 0 1px #A9A89F, 0 4px 8px -4px rgba(0,0,0,.35); cursor: pointer;">
+                <span style="position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 7px; background: radial-gradient(circle at 35% 30%, #6E6D66, #1A1A19); box-shadow: inset 0 1px 2px rgba(0,0,0,.6);"></span>
+                <span class="lever" style="position: absolute; left: 50%; top: 50%; width: 10px; height: 32px; margin-left: -5px; margin-top: -32px; border-radius: 5px; background: linear-gradient(90deg, #8F8E86, #FFFFFF 40%, #B5B4AC); box-shadow: 0 2px 3px rgba(0,0,0,.35), 0 0 0 1px #77766F; transform-origin: 50% 100%; transform: rotate({{lv.rot}});">
+                  <span style="position: absolute; left: -3px; top: -5px; width: 16px; height: 11px; border-radius: 6px; background: radial-gradient(circle at 35% 30%, #FFFFFF, #CFCEC6); box-shadow: 0 2px 3px rgba(0,0,0,.35), 0 0 0 1px #77766F;"></span>
+                </span>
+                <span class="led" style="position: absolute; left: 50%; top: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 3px; background: {{lv.led}}; box-shadow: {{lv.glow}};"></span>
+              </button>
+              <span style="display: flex; flex-direction: column; gap: 3px; min-width: 0;"><span style="font-size: 12.5px; font-weight: 600; line-height: 1.25;">{{lv.name}}</span><span style="font-size: 11px; color: #77776F; line-height: 1.35;">{{lv.note}}</span></span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isSystem}}" hint-placeholder-val="{{false}}">
+    <div class="page" style="flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.25fr; grid-template-rows: auto 1fr; gap: 14px;">
+      <div class="card" style="border-radius: 20px; background: linear-gradient(180deg, #F8F7F3 0%, #EEEDE8 100%); box-shadow: var(--clay); padding: 16px 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; animation-delay: .05s;">
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; color: #77776F;">GENERAL</span>
+        <sc-for list="{{sy.levers}}" as="lv" hint-placeholder-count="2">
+          <div style="border-radius: 14px; background: linear-gradient(180deg, #E4E3DD, #EDECE7); box-shadow: var(--well); padding: 10px 14px; display: flex; align-items: center; gap: 14px;">
+            <button aria-label="{{lv.aria}}" onClick="{{lv.flip}}" style="position: relative; width: 44px; height: 78px; flex-shrink: 0; border: 0; padding: 0; border-radius: 10px; background: linear-gradient(180deg, #F3F2EE, #DAD9D2); box-shadow: inset 0 1px 0 #FFFFFF, 0 0 0 1px #A9A89F, 0 4px 8px -4px rgba(0,0,0,.35); cursor: pointer;">
+                <span style="position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 7px; background: radial-gradient(circle at 35% 30%, #6E6D66, #1A1A19); box-shadow: inset 0 1px 2px rgba(0,0,0,.6);"></span>
+                <span class="lever" style="position: absolute; left: 50%; top: 50%; width: 10px; height: 32px; margin-left: -5px; margin-top: -32px; border-radius: 5px; background: linear-gradient(90deg, #8F8E86, #FFFFFF 40%, #B5B4AC); box-shadow: 0 2px 3px rgba(0,0,0,.35), 0 0 0 1px #77766F; transform-origin: 50% 100%; transform: rotate({{lv.rot}});">
+                  <span style="position: absolute; left: -3px; top: -5px; width: 16px; height: 11px; border-radius: 6px; background: radial-gradient(circle at 35% 30%, #FFFFFF, #CFCEC6); box-shadow: 0 2px 3px rgba(0,0,0,.35), 0 0 0 1px #77766F;"></span>
+                </span>
+                <span class="led" style="position: absolute; left: 50%; top: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 3px; background: {{lv.led}}; box-shadow: {{lv.glow}};"></span>
+              </button>
+            <span style="display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 13.5px; font-weight: 600;">{{lv.name}}</span><span style="font-size: 12px; color: #77776F;">{{lv.note}}</span></span>
+          </div>
+        </sc-for>
+        <div style="border-radius: 14px; background: linear-gradient(180deg, #E4E3DD, #EDECE7); box-shadow: var(--well); padding: 10px 14px; display: flex; align-items: center; gap: 12px;">
+          <span style="display: flex; flex-direction: column; gap: 3px; flex: 1;"><span style="font-size: 13.5px; font-weight: 600;">Saved Wi-Fi sign-in</span><span style="font-size: 12px; color: #77776F;">{{sy.wifiNote}}</span></span>
+          <button class="cap3" onClick="{{sy.forget}}" style="height: 30px; padding: 0 12px; border: 0; border-radius: 8px; font-family: inherit; font-weight: 600; font-size: 12px; cursor: pointer; background: {{sy.fbg}}; box-shadow: {{sy.fsh}}; transform: translateY({{sy.fy}}); color: {{sy.ffg}};">{{sy.ftext}}</button>
+        </div>
+      </div>
+
+      <div class="card" style="border-radius: 20px; background: linear-gradient(180deg, #F8F7F3 0%, #EEEDE8 100%); box-shadow: var(--clay); padding: 16px 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; grid-row: span 2; animation-delay: .1s;">
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; color: #77776F;">KEYBOARD &amp; GESTURES</span>
+        <sc-for list="{{sy.keys}}" as="ky" hint-placeholder-count="6">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; background: linear-gradient(180deg, #E4E3DD, #EDECE7); box-shadow: var(--well);">
+            <span style="display: flex; align-items: center; gap: 5px; width: 200px; flex-shrink: 0;">
+              <sc-for list="{{ky.caps}}" as="kc" hint-placeholder-count="3">
+                <span style="min-width: 30px; height: 30px; padding: 0 9px; box-sizing: border-box; border-radius: 7px; background: linear-gradient(180deg, #FFFFFF, #E9E8E2); box-shadow: inset 0 1px 0 #FFFFFF, 0 0 0 1px #8F8E86, 0 3px 0 #8F8E86, 0 5px 8px -3px rgba(0,0,0,.3); display: inline-flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; color: #111111;">{{kc.k}}</span>
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #9A9A92; display: {{kc.plus}};">+</span>
+              </sc-for>
+            </span>
+            <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0;"><span style="font-size: 13px; font-weight: 600;">{{ky.name}}</span><span style="font-size: 11.5px; color: #77776F;">{{ky.note}}</span></span>
+          </div>
+        </sc-for>
+      </div>
+
+      <div class="card" style="border-radius: 20px; background: linear-gradient(180deg, #F8F7F3 0%, #EEEDE8 100%); box-shadow: var(--clay); padding: 16px 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; animation-delay: .15s;">
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; color: #77776F;">LUMIBAR</span>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div style="border-radius: 14px; background: linear-gradient(180deg, #E4E3DD, #EDECE7); box-shadow: var(--well); padding: 12px; display: flex; align-items: center; gap: 12px;">
+            <button class="push" aria-label="Restart LumiBar" onClick="{{sy.restart}}" style="position: relative; width: 58px; height: 58px; flex-shrink: 0; border: 0; padding: 0; border-radius: 29px; background: radial-gradient(circle, #D6D5CE 60%, #E4E3DD 75%); box-shadow: var(--well); cursor: pointer;">
+              <svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true" style="position: absolute; inset: 0;"><circle cx="29" cy="29" r="26" fill="none" stroke="#CFCEC7" stroke-width="3"></circle><circle cx="29" cy="29" r="26" fill="none" stroke="{{sy.rc}}" stroke-width="3" stroke-linecap="round" stroke-dasharray="{{sy.rdash}}" transform="rotate(-90 29 29)"></circle></svg>
+              <span class="pcap" style="position: absolute; left: 11px; top: 11px; width: 36px; height: 36px; border-radius: 18px; background: radial-gradient(circle at 35% 28%, #4A4A46, #1A1A19 65%); box-shadow: 0 5px 8px -2px rgba(0,0,0,.5), 0 0 0 1px #000000, inset 0 1px 0 rgba(255,255,255,.25); display: flex; align-items: center; justify-content: center;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2v3h-3" stroke="#F3F2EE" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+            </button>
+            <span style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 13px; font-weight: 600;">{{sy.rt}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; color: #77776F;">WINDOWS STAY OPEN</span></span>
+          </div>
+          <div style="border-radius: 14px; background: linear-gradient(180deg, #E4E3DD, #EDECE7); box-shadow: var(--well); padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+            <button onMouseDown="{{sy.qdown}}" onMouseUp="{{sy.qup}}" onMouseLeave="{{sy.qup}}" style="position: relative; overflow: hidden; height: 40px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #DEDDD6, #EAE9E4); box-shadow: var(--well); cursor: pointer; font-family: inherit;">
+              <span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{sy.qlevel}}; background: linear-gradient(180deg, #3A3A37, #121211);"></span>
+              <span style="position: relative; font-size: 12px; font-weight: 600; color: {{sy.qfg}};">{{sy.qlabel}}</span>
+            </button>
+            <span style="font-size: 11px; color: #77776F; line-height: 1.35;">Brings back the normal Windows taskbar.</span>
+          </div>
+        </div>
+        <div class="lcd" style="border-radius: 10px; background: linear-gradient(180deg, #2A2D25, #1A1D17); box-shadow: inset 0 2px 6px rgba(0,0,0,.65), 0 1px 0 rgba(255,255,255,.9); padding: 10px 14px; display: flex; align-items: center; gap: 14px;">
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: 1px; color: #7D8A6A;">ABOUT</span>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #C9F07C; text-shadow: 0 0 6px rgba(201,240,124,.45);">LUMIBAR 1.0 · RUNNING 3D 4H · HOOKS CONNECTED</span>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isAbilities}}" hint-placeholder-val="{{false}}">
+    <div class="page" style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px;">
+      <div style="display: flex; align-items: center; gap: 14px; height: 32px; flex-shrink: 0;">
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; color: #77776F;">ABILITIES</span>
+        <span style="font-size: 13px; color: #3A3A35;"><span style="font-weight: 600; color: #111111;">{{onCount}}</span> of 13 on · touch the object to switch · hover for details</span>
+        <span style="flex-grow: 1;"></span>
+        <div style="display: flex; padding: 2px; border-radius: 8px; background: #DAD9D3; box-shadow: var(--well);">
+          <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+            <button class="tab" onClick="{{g.click}}" style="height: 28px; padding: 0 13px; border-radius: 6px; border: 0; background: {{g.bg}}; box-shadow: {{g.sh}}; color: #111111; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;">{{g.name}}</button>
+          </sc-for>
+        </div>
+      </div>
+      <sc-if value="{{noZoom}}" hint-placeholder-val="{{true}}">
+      <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(3, 1fr); gap: 12px;">
+        <sc-for list="{{abil}}" as="a" hint-placeholder-count="13">
+          <div class="card ab {{a.pw}}" style="border-radius: 18px; background: {{a.bg}}; box-shadow: var(--clay); padding: 12px 13px 11px; box-sizing: border-box; display: flex; flex-direction: column; gap: 7px; min-width: 0; opacity: {{a.fo}}; animation-delay: {{a.delay}};">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0;">
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: 1.2px; color: #9A9A92;">{{a.group}}</span>
+                <span style="font-size: 14.5px; font-weight: 600; color: {{a.fg}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{a.name}}</span>
+              </span>
+              <sc-if value="{{a.canZoom}}" hint-placeholder-val="{{false}}">
+                <button class="cap3" aria-label="Open {{a.name}}" onClick="{{a.zoom}}" style="height: 24px; padding: 0 9px; border: 0; border-radius: 8px; font-family: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; font-size: 10.5px; color: #111111; background: linear-gradient(180deg, #FFFFFF, #ECEBE5); box-shadow: inset 0 1px 0 #FFFFFF, 0 0 0 1px #8F8E86, 0 3px 0 #8F8E86, 0 5px 8px -3px rgba(0,0,0,.3);">Open ›</button>
+              </sc-if>
+              <span class="led" aria-hidden="true" style="width: 7px; height: 7px; border-radius: 4px; background: {{a.led}}; box-shadow: {{a.glow}};"></span>
+            </div>
+
+            <sc-if value="{{a.isButton}}" hint-placeholder-val="{{true}}">
+              <button class="inst" aria-label="{{a.instLabel}}" onClick="{{a.flip}}" style="height: 50px; flex-shrink: 0; width: 100%; border: 0; border-radius: 9px; background: linear-gradient(180deg, #E2E1DB, #ECEBE6); box-shadow: var(--well); display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 10px; cursor: pointer; font-family: inherit; color: #111111; overflow: hidden;">
+                <sc-if value="{{a.k.eye}}" hint-placeholder-val="{{false}}">
+                  <svg width="58" height="40" viewBox="0 0 64 40" aria-hidden="true"><g class="{{a.s.blink}}"><g style="transform-origin: 32px 20px; transform: scaleY({{a.s.lid}}); transition: transform .45s cubic-bezier(.3,1.4,.4,1);"><defs><radialGradient id="eyeG" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#FFFFFF"></stop><stop offset="1" stop-color="#E2E1DA"></stop></radialGradient></defs><path d="M4 20 Q32 -2 60 20 Q32 42 4 20 Z" fill="url(#eyeG)" stroke="#111111" stroke-width="2"></path><circle cx="32" cy="20" r="8.5" fill="{{a.s.iris}}" style="transition: fill .3s ease;"></circle><circle cx="32" cy="20" r="8.5" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.5"></circle><circle cx="32" cy="20" r="3.4" fill="#111111"></circle><circle cx="29.2" cy="17.2" r="2" fill="#FFFFFF" opacity=".9"></circle></g></g><path d="M4 20 Q32 34 60 20" fill="none" stroke="#111111" stroke-width="2" opacity="{{a.s.closedO}}" style="transition: opacity .3s ease;"></path></svg>
+                  <span style="display: flex; flex-direction: column; gap: 1px; text-align: left;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 15px; font-weight: 600;">{{a.s.big}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: #8A8A82;">{{a.s.small}}</span></span>
+                </sc-if>
+                <sc-if value="{{a.k.bell}}" hint-placeholder-val="{{false}}">
+                  <svg width="30" height="36" viewBox="0 0 30 36" aria-hidden="true"><g class="{{a.s.swing}}" style="transform-origin: 15px 4px;"><path d="M15 4 C9 4 7 9 7 14 L7 21 L4 25 L26 25 L23 21 L23 14 C23 9 21 4 15 4 Z" fill="{{a.s.bellFill}}" stroke="#111111" stroke-width="1.8" stroke-linejoin="round" style="transition: fill .3s ease;"></path><circle cx="15" cy="29" r="2.6" fill="#111111"></circle></g><path d="M4 5 L26 31" stroke="#111111" stroke-width="2.2" stroke-linecap="round" opacity="{{a.s.slash}}" style="transition: opacity .3s ease;"></path></svg>
+                  <span style="display: flex; flex-direction: column; gap: 1px; text-align: left;"><span style="font-size: 13px; font-weight: 600;">{{a.s.big}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: #8A8A82;">{{a.s.small}}</span></span>
+                </sc-if>
+                <sc-if value="{{a.k.island}}" hint-placeholder-val="{{false}}">
+                  <span style="height: 26px; width: {{a.s.w}}; border-radius: 13px; background: #111111; display: flex; align-items: center; gap: 7px; padding: 0 9px; box-sizing: border-box; overflow: hidden; transition: width .55s cubic-bezier(.3,1.3,.4,1);">
+                    <span style="width: 8px; height: 8px; border-radius: 4px; background: #2F9E44; flex-shrink: 0;"></span>
+                    <span style="font-size: 11px; color: #FFFFFF; white-space: nowrap; opacity: {{a.s.textO}}; transition: opacity .3s ease;">WhatsApp · Mom: on my way</span>
+                  </span>
+                </sc-if>
+                <sc-if value="{{a.k.battery}}" hint-placeholder-val="{{false}}">
+                  <svg width="74" height="32" viewBox="0 0 74 32" aria-hidden="true"><defs><linearGradient id="batG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"></stop><stop offset="1" stop-color="#E4E3DD"></stop></linearGradient></defs><rect x="2" y="8" width="60" height="20" rx="4" fill="rgba(60,55,40,.18)"></rect><rect x="2" y="6" width="60" height="20" rx="4" fill="url(#batG)" stroke="#111111" stroke-width="2"></rect><rect x="64" y="12" width="4" height="8" rx="1" fill="#111111"></rect><rect x="5" y="9" width="{{a.s.fill}}" height="14" rx="2" fill="{{a.s.fc}}" style="transition: fill .3s ease;"></rect><rect x="6" y="10" width="{{a.s.fill}}" height="4" rx="2" fill="#FFFFFF" opacity=".22"></rect><rect x="{{a.s.tickX}}" y="2" width="3" height="28" rx="1" fill="#E8501A" opacity="{{a.s.tickO}}" style="transition: opacity .3s ease;"></rect></svg>
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; color: #3A3A35; text-align: left; line-height: 1.4;">{{a.s.big}}<br>{{a.s.small}}</span>
+                </sc-if>
+                <sc-if value="{{a.k.spark}}" hint-placeholder-val="{{false}}">
+                  <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><g class="{{a.s.spin}}" style="transform-origin: 18px 18px;"><path d="M18 2 L20.2 15.8 L34 18 L20.2 20.2 L18 34 L15.8 20.2 L2 18 L15.8 15.8 Z" fill="{{a.s.c}}" style="transition: fill .3s ease;"></path><path d="M18 8 L19.2 16.8 L28 18 L19.2 19.2 L18 28 L16.8 19.2 L8 18 L16.8 16.8 Z" fill="{{a.s.c}}" opacity=".45" transform="rotate(45 18 18)"></path></g></svg>
+                  <span style="display: flex; flex-direction: column; gap: 1px; text-align: left;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600;">{{a.s.big}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: #8A8A82;">{{a.s.small}}</span></span>
+                </sc-if>
+                <sc-if value="{{a.k.mic}}" hint-placeholder-val="{{false}}">
+                  <svg width="64" height="38" viewBox="0 0 64 38" aria-hidden="true"><defs><linearGradient id="micG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0F0F0E"></stop><stop offset=".45" stop-color="#55554F"></stop><stop offset="1" stop-color="#0F0F0E"></stop></linearGradient></defs><rect x="26" y="4" width="12" height="19" rx="6" fill="url(#micG)"></rect><path d="M21 17 Q21 28 32 28 Q43 28 43 17" fill="none" stroke="#111111" stroke-width="2"></path><path d="M32 28 L32 34" stroke="#111111" stroke-width="2"></path><g opacity="{{a.s.waveO}}" style="transition: opacity .3s ease;"><path class="wave" d="M48 10 Q53 17 48 24" stroke="#E8501A" stroke-width="2" fill="none" stroke-linecap="round"></path><path class="wave w2" d="M53 6 Q60 17 53 28" stroke="#E8501A" stroke-width="2" fill="none" stroke-linecap="round"></path><path class="wave w3" d="M16 10 Q11 17 16 24" stroke="#E8501A" stroke-width="2" fill="none" stroke-linecap="round"></path></g><path d="M16 4 L48 34" stroke="#111111" stroke-width="2.4" stroke-linecap="round" opacity="{{a.s.slash}}" style="transition: opacity .3s ease;"></path></svg>
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; color: #3A3A35; text-align: left; line-height: 1.4;">{{a.s.big}}<br>{{a.s.small}}</span>
+                </sc-if>
+                <sc-if value="{{a.k.key}}" hint-placeholder-val="{{false}}">
+                  <span style="display: inline-flex; align-items: center; justify-content: center; width: 58px; height: 32px; border-radius: 7px; background: {{a.s.capBg}}; box-shadow: {{a.s.capSh}}; transform: translateY({{a.s.capY}}); font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 600; color: {{a.s.capFg}}; transition: transform .15s ease, box-shadow .15s ease, background .25s ease;">;sig</span>
+                  <span style="font-size: 11.5px; color: #3A3A35; text-align: left; opacity: {{a.s.outO}}; transition: opacity .3s ease;">→ Regards, …</span>
+                </sc-if>
+                <sc-if value="{{a.k.select}}" hint-placeholder-val="{{false}}">
+                  <span style="position: relative; display: inline-block; font-size: 13px; color: #3A3A35; padding-top: 16px;">
+                    <span style="position: absolute; left: 40px; top: -6px; height: 20px; padding: 0 8px; border-radius: 10px; background: #111111; color: #FFFFFF; font-size: 10px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; opacity: {{a.s.pillO}}; transform: translateY({{a.s.pillY}}); transition: opacity .3s ease, transform .35s cubic-bezier(.3,1.4,.4,1);">{{a.s.pill}}</span>
+                    make it <span style="background: {{a.s.hl}}; color: {{a.s.hfg}}; padding: 1px 3px; border-radius: 3px; transition: background .3s ease, color .3s ease;">practical</span>
+                  </span>
+                </sc-if>
+                <sc-if value="{{a.k.lock}}" hint-placeholder-val="{{false}}">
+                  <svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true"><path d="M8 17 L8 11 Q8 4 15 4 Q22 4 22 11 L22 17" fill="none" stroke="#111111" stroke-width="2.6" style="transform: translateY({{a.s.shackle}}); transition: transform .45s cubic-bezier(.3,1.6,.4,1);"></path><defs><linearGradient id="lockG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A4A46"></stop><stop offset="1" stop-color="#0E0E0D"></stop></linearGradient></defs><rect x="4" y="16" width="22" height="18" rx="3.5" fill="{{a.s.body}}" style="transition: fill .3s ease;"></rect><rect x="5.5" y="17.5" width="19" height="4" rx="2" fill="#FFFFFF" opacity=".18"></rect><circle cx="15" cy="25" r="2.6" fill="{{a.s.hole}}"></circle></svg>
+                  <span style="display: flex; align-items: flex-end; gap: 3px; height: 26px;"><sc-for list="{{a.s.bars}}" as="b" hint-placeholder-count="4"><span style="width: 5px; height: {{b.h}}; border-radius: 1px; background: {{b.c}}; transition: background .3s ease;"></span></sc-for></span>
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: #3A3A35; text-align: left; line-height: 1.4;">{{a.s.big}}<br>{{a.s.small}}</span>
+                </sc-if>
+                <sc-if value="{{a.k.radar}}" hint-placeholder-val="{{false}}">
+                  <svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="18" fill="#FFFFFF" stroke="#111111" stroke-width="1.8"></circle><circle cx="21" cy="21" r="10" fill="none" stroke="#CFCEC7" stroke-width="1"></circle><g class="{{a.s.sweep}}" style="transform-origin: 21px 21px; opacity: {{a.s.armO}}; transition: opacity .3s ease;"><path d="M21 21 L21 3 A18 18 0 0 1 36 11 Z" fill="#E8501A" opacity=".28"></path><path d="M21 21 L21 3" stroke="#E8501A" stroke-width="2"></path></g><circle cx="29" cy="13" r="2.3" fill="#E8501A" opacity="{{a.s.blip}}" class="pulse"></circle><circle cx="21" cy="21" r="2" fill="#111111"></circle><ellipse cx="15" cy="12" rx="8" ry="5" fill="#FFFFFF" opacity=".45" transform="rotate(-30 15 12)"></ellipse></svg>
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; color: #3A3A35; text-align: left; line-height: 1.4;">{{a.s.big}}<br>{{a.s.small}}</span>
+                </sc-if>
+                <sc-if value="{{a.k.shield}}" hint-placeholder-val="{{false}}">
+                  <svg width="32" height="38" viewBox="0 0 32 38" aria-hidden="true"><defs><linearGradient id="shieldG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4A4A46"></stop><stop offset=".55" stop-color="#151514"></stop><stop offset="1" stop-color="#000000"></stop></linearGradient></defs><path d="M16 5 L28 10 L28 20 Q28 31 16 37 Q4 31 4 20 L4 10 Z" fill="rgba(60,55,40,.2)"></path><path d="M16 3 L28 8 L28 18 Q28 29 16 35 Q4 29 4 18 L4 8 Z" fill="{{a.s.fill}}" stroke="#111111" stroke-width="2" style="transition: fill .35s ease;"></path><path d="M10 19 L14.5 23.5 L22 14" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="{{a.s.check}}" style="transition: opacity .3s ease;"></path></svg>
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; color: #3A3A35; text-align: left; line-height: 1.4;">{{a.s.big}}<br>{{a.s.small}}</span>
+                </sc-if>
+                <sc-if value="{{a.k.knob}}" hint-placeholder-val="{{false}}">
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; font-weight: 600; color: {{a.s.l0}};">OFF</span>
+                  <svg width="46" height="46" viewBox="0 0 44 44" aria-hidden="true"><defs><radialGradient id="knobG" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#FFFFFF"></stop><stop offset=".55" stop-color="#DEDDD6"></stop><stop offset="1" stop-color="#A3A29A"></stop></radialGradient><linearGradient id="knobT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7F6F2"></stop><stop offset="1" stop-color="#CFCEC6"></stop></linearGradient></defs><circle cx="22" cy="24.5" r="17" fill="rgba(60,55,40,.28)"></circle><circle cx="22" cy="22" r="17" fill="url(#knobG)" stroke="#6E6D66" stroke-width="1"></circle><circle cx="22" cy="22" r="17" fill="none" stroke="#8A8981" stroke-width="2.4" stroke-dasharray="1.2 2.4" opacity=".55"></circle><circle cx="22" cy="22" r="11.5" fill="url(#knobT)" stroke="rgba(0,0,0,.12)"></circle><g style="transform-origin: 22px 22px; transform: rotate({{a.s.rot}}); transition: transform .5s cubic-bezier(.3,1.5,.4,1);"><path d="M22 22 L22 8" stroke="#E8501A" stroke-width="3.2" stroke-linecap="round"></path></g><circle cx="22" cy="22" r="3.2" fill="#111111"></circle></svg>
+                  <span style="display: flex; flex-direction: column; gap: 2px; text-align: left; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; font-weight: 600;"><span style="color: {{a.s.l1}};">RECOMMENDED</span><span style="color: {{a.s.l2}};">ALL</span></span>
+                </sc-if>
+              </button>
+            </sc-if>
+            <sc-if value="{{a.isCorners}}" hint-placeholder-val="{{false}}">
+              <div style="height: 50px; flex-shrink: 0; border-radius: 9px; background: linear-gradient(180deg, #E2E1DB, #ECEBE6); box-shadow: var(--well); display: flex; align-items: center; justify-content: center; gap: 12px;">
+                <div style="position: relative; width: 86px; height: 46px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px #111111, inset 0 2px 6px rgba(0,0,0,.12), 0 3px 0 #111111, 0 6px 10px -4px rgba(0,0,0,.3); background: linear-gradient(160deg, #FFFFFF, #E9E8E2);">
+                  <sc-for list="{{a.s.corners}}" as="cn" hint-placeholder-count="4">
+                    <button class="corner" aria-label="{{cn.label}}" onClick="{{cn.click}}" style="position: absolute; left: {{cn.x}}; top: {{cn.y}}; width: 14px; height: 14px; border-radius: 7px; border: 0; padding: 0; background: {{cn.c}}; box-shadow: {{cn.g}}; cursor: pointer;"></button>
+                  </sc-for>
+                </div>
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; color: #3A3A35; line-height: 1.4;">{{a.s.big}}<br>{{a.s.small}}</span>
+              </div>
+            </sc-if>
+
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: {{a.sc}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{a.live}}</span>
+            <div style="margin-top: auto; opacity: {{a.dim}}; pointer-events: {{a.pe}}; transition: opacity .3s ease;">
+              <sc-if value="{{a.c.isKnob}}" hint-placeholder-val="{{false}}">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <div class="lcd" style="flex: 1; min-width: 0; height: 42px; border-radius: 8px; background: linear-gradient(180deg, #2A2D25, #1A1D17); box-shadow: inset 0 2px 6px rgba(0,0,0,.65), 0 1px 0 rgba(255,255,255,.9); display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 0 10px;">
+                    <span style="font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; letter-spacing: 1px; color: #7D8A6A;">{{a.c.cap}}</span>
+                    <span style="font-family: 'IBM Plex Mono', monospace; font-size: 15px; font-weight: 600; color: #C9F07C; text-shadow: 0 0 7px rgba(201,240,124,.55);">{{a.c.read}}</span>
+                  </div>
+                  <button class="knob" aria-label="{{a.c.aria}}" onClick="{{a.c.click}}" onWheel="{{a.c.wheel}}" style="position: relative; width: 52px; height: 52px; border: 0; padding: 0; border-radius: 26px; background: radial-gradient(circle, #DCDBD4 55%, #E6E5DF 70%); box-shadow: var(--well); cursor: ew-resize; flex-shrink: 0;">
+                    <sc-for list="{{a.c.ticks}}" as="tk" hint-placeholder-count="11">
+                      <span class="tick" style="position: absolute; left: 25px; top: 2px; width: 2px; height: 5px; border-radius: 1px; background: {{tk.c}}; box-shadow: {{tk.g}}; transform-origin: 1px 24px; transform: rotate({{tk.a}});"></span>
+                    </sc-for>
+                    <span class="cap" style="position: absolute; left: 10px; top: 10px; width: 32px; height: 32px; border-radius: 16px; background: repeating-conic-gradient(from 0deg, rgba(0,0,0,.07) 0 6deg, rgba(255,255,255,.08) 6deg 12deg), radial-gradient(circle at 35% 28%, #FFFFFF, #DEDDD6 55%, #A6A59C); box-shadow: 0 5px 8px -2px rgba(60,55,40,.5), 0 0 0 1px #8A8981, inset 0 -2px 3px rgba(0,0,0,.15); transform: rotate({{a.c.rot}});">
+                      <span style="position: absolute; left: 15px; top: 3px; width: 2px; height: 9px; border-radius: 1px; background: #E8501A; box-shadow: 0 0 4px rgba(232,80,26,.6);"></span>
+                    </span>
+                  </button>
+                </div>
+              </sc-if>
+              <sc-if value="{{a.c.isSelector}}" hint-placeholder-val="{{false}}">
+                <div style="position: relative; height: 56px;">
+                  <sc-for list="{{a.c.opts}}" as="o" hint-placeholder-count="4">
+                    <button onClick="{{o.click}}" style="position: absolute; left: {{o.x}}; top: {{o.y}}; transform: translate(-50%, -50%); height: 16px; padding: 0 4px; border: 0; border-radius: 4px; background: transparent; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 600; color: {{o.c}}; text-shadow: {{o.g}}; cursor: pointer;">{{o.name}}</button>
+                  </sc-for>
+                  <button class="knob" aria-label="{{a.c.aria}}" onClick="{{a.c.click}}" style="position: absolute; left: 50%; top: 22px; width: 36px; height: 36px; margin-left: -18px; border: 0; padding: 0; border-radius: 18px; background: transparent; cursor: pointer;">
+                    <span class="cap" style="position: absolute; inset: 0; border-radius: 18px; background: repeating-conic-gradient(from 0deg, rgba(0,0,0,.08) 0 8deg, rgba(255,255,255,.07) 8deg 16deg), radial-gradient(circle at 35% 28%, #4A4A46, #1E1E1C 60%, #0A0A09); box-shadow: 0 6px 9px -2px rgba(0,0,0,.5), 0 0 0 1px #000000, inset 0 1px 0 rgba(255,255,255,.25); transform: rotate({{a.c.rot}});">
+                      <span style="position: absolute; left: 17px; top: 3px; width: 2px; height: 10px; border-radius: 1px; background: #FFFFFF; box-shadow: 0 0 4px rgba(255,255,255,.7);"></span>
+                    </span>
+                  </button>
+                </div>
+              </sc-if>
+              <sc-if value="{{a.c.isTape}}" hint-placeholder-val="{{false}}">
+                <div style="display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #D7D6CF; box-shadow: var(--well);">
+                  <sc-for list="{{a.c.opts}}" as="o" hint-placeholder-count="3">
+                    <button class="tape" onClick="{{o.click}}" style="flex: 1; min-width: 0; height: 36px; border: 0; border-radius: 7px; background: {{o.bg}}; box-shadow: {{o.sh}}; transform: translateY({{o.y}}); color: {{o.fg}}; font-family: inherit; font-size: 10.5px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; white-space: nowrap;">
+                      <span class="led" style="width: 12px; height: 3px; border-radius: 2px; background: {{o.led}}; box-shadow: {{o.glow}};"></span>{{o.name}}
+                    </button>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{a.c.isRocker}}" hint-placeholder-val="{{false}}">
+                <button aria-label="{{a.c.aria}}" onClick="{{a.c.toggle}}" style="display: block; width: 100%; height: 40px; border: 0; padding: 4px; border-radius: 10px; background: #D7D6CF; box-shadow: var(--well); cursor: pointer; perspective: 260px;">
+                  <span class="rock" style="display: flex; height: 100%; border-radius: 7px; overflow: hidden; transform: rotateY({{a.c.tilt}}); box-shadow: 0 4px 7px -3px rgba(0,0,0,.35), 0 0 0 1px #8F8E86;">
+                    <span style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; background: {{a.c.lBg}}; color: {{a.c.lFg}}; font-family: inherit; font-size: 11px; font-weight: 600; white-space: nowrap; transition: background .3s ease, color .3s ease;"><span class="led" style="width: 6px; height: 6px; border-radius: 3px; background: {{a.c.lLed}}; box-shadow: {{a.c.lGlow}};"></span>{{a.c.l}}</span>
+                    <span style="width: 1px; background: #8F8E86;"></span>
+                    <span style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; background: {{a.c.rBg}}; color: {{a.c.rFg}}; font-family: inherit; font-size: 11px; font-weight: 600; white-space: nowrap; transition: background .3s ease, color .3s ease;"><span class="led" style="width: 6px; height: 6px; border-radius: 3px; background: {{a.c.rLed}}; box-shadow: {{a.c.rGlow}};"></span>{{a.c.r}}</span>
+                  </span>
+                </button>
+              </sc-if>
+              <sc-if value="{{a.c.isPush}}" hint-placeholder-val="{{false}}">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                  <button class="push" aria-label="{{a.c.title}}" onClick="{{a.c.act}}" style="position: relative; width: 52px; height: 52px; border: 0; padding: 0; border-radius: 26px; background: radial-gradient(circle, #D9D8D1 60%, #E6E5DF 75%); box-shadow: var(--well); cursor: pointer; flex-shrink: 0;">
+                    <svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true" style="position: absolute; inset: 0;"><circle cx="26" cy="26" r="23" fill="none" stroke="#CFCEC7" stroke-width="3"></circle><circle cx="26" cy="26" r="23" fill="none" stroke="{{a.c.ringC}}" stroke-width="3" stroke-linecap="round" stroke-dasharray="{{a.c.dash}}" transform="rotate(-90 26 26)" style="transition: stroke-dasharray .1s linear;"></circle></svg>
+                    <span class="pcap" style="position: absolute; left: 10px; top: 10px; width: 32px; height: 32px; border-radius: 16px; background: {{a.c.capBg}}; box-shadow: 0 5px 8px -2px rgba(0,0,0,.45), 0 0 0 1px #000000, inset 0 1px 0 rgba(255,255,255,.25); display: flex; align-items: center; justify-content: center;">
+                      <span class="led {{a.c.ledCls}}" style="width: 8px; height: 8px; border-radius: 4px; background: {{a.c.led}}; box-shadow: 0 0 8px {{a.c.led}};"></span>
+                    </span>
+                  </button>
+                  <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0;"><span style="font-size: 13px; font-weight: 600; white-space: nowrap;">{{a.c.title}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; color: #77776F; white-space: nowrap;">{{a.c.sub}}</span></span>
+                </div>
+              </sc-if>
+              <sc-if value="{{a.c.isHold}}" hint-placeholder-val="{{false}}">
+                <button onMouseDown="{{a.c.down}}" onMouseUp="{{a.c.up}}" onMouseLeave="{{a.c.up}}" style="position: relative; overflow: hidden; width: 100%; height: 44px; border: 0; border-radius: 12px; background: linear-gradient(180deg, #DEDDD6, #EAE9E4); box-shadow: var(--well); cursor: pointer; font-family: inherit;">
+                  <span style="position: absolute; left: 0; right: 0; bottom: 0; height: {{a.c.level}}; background: linear-gradient(180deg, #F47A45, #E8501A 60%, #C9420F); box-shadow: inset 0 1px 0 rgba(255,255,255,.35);">
+                    <span class="slosh" style="position: absolute; left: 0; top: -6px; width: 200%; height: 7px; opacity: {{a.c.waveO}};"><svg width="100%" height="7" viewBox="0 0 200 7" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4 Q12.5 0 25 4 T50 4 T75 4 T100 4 T125 4 T150 4 T175 4 T200 4 L200 7 L0 7 Z" fill="#F47A45"></path></svg></span>
+                  </span>
+                  <span style="position: absolute; left: 10px; right: 10px; top: 6px; height: 7px; border-radius: 4px; background: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,0)); pointer-events: none;"></span>
+                  <span style="position: relative; font-size: 12px; font-weight: 600; color: {{a.c.fg}}; transition: color .2s ease;">{{a.c.label}}</span>
+                </button>
+              </sc-if>
+              <sc-if value="{{a.c.isKeys}}" hint-placeholder-val="{{false}}">
+                <div style="display: flex; gap: 7px; padding-bottom: 4px;">
+                  <sc-for list="{{a.c.items}}" as="it" hint-placeholder-count="2">
+                    <button class="cap3" onClick="{{it.click}}" style="flex: 1; min-width: 0; height: 34px; padding: 0 6px; border: 0; border-radius: 8px; background: {{it.bg}}; box-shadow: {{it.sh}}; transform: translateY({{it.y}}); color: {{it.fg}}; font-family: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{it.text}}</button>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </div>
+
+            <div class="peek {{a.peekCls}}" style="position: absolute; left: 8px; right: 8px; top: {{a.pt}}; bottom: {{a.pb}}; padding: 10px 12px; border-radius: 14px; background: linear-gradient(180deg, #262624, #0F0F0E); color: #F3F2EE; box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 20px 38px -14px rgba(20,20,10,.6); display: flex; flex-direction: column; gap: 6px; z-index: 30;">
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: 1.2px; color: #9A9A92;">{{a.peekTitle}}</span>
+              <sc-for list="{{a.peek}}" as="pk" hint-placeholder-count="3">
+                <div style="display: flex; align-items: baseline; gap: 10px; font-size: 12px;">
+                  <span style="color: #F3F2EE; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{pk.l}}</span>
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: {{pk.c}}; white-space: nowrap;">{{pk.v}}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      </sc-if>
+      <sc-if value="{{isZoom}}" hint-placeholder-val="{{false}}">
+        <div class="zoom" style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0;">
+            <button class="cap3" onClick="{{zd.back}}" style="height: 34px; padding: 0 13px; border: 0; border-radius: 8px; font-family: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; font-size: 12.5px; color: #111111; background: linear-gradient(180deg, #FFFFFF, #ECEBE5); box-shadow: inset 0 1px 0 #FFFFFF, 0 0 0 1px #8F8E86, 0 4px 0 #8F8E86, 0 6px 10px -3px rgba(0,0,0,.3);">‹ All abilities</button>
+            <span style="font-size: 21px; font-weight: 600; letter-spacing: -.4px;">{{zd.title}}</span>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #77776F;">{{zd.sub}}</span>
+            <span style="flex-grow: 1;"></span>
+            <sc-for list="{{zd.actions}}" as="x" hint-placeholder-count="2">
+              <button class="cap3" onClick="{{x.click}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 8px; font-family: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; font-size: 12.5px; background: {{x.bg}}; box-shadow: {{x.sh}}; transform: translateY({{x.y}}); color: {{x.fg}};">{{x.text}}</button>
+            </sc-for>
+          </div>
+          <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: {{zd.cols}}; gap: 14px;">
+            <sc-for list="{{zd.sections}}" as="sec" hint-placeholder-count="4">
+              <div class="card" style="border-radius: 20px; background: linear-gradient(180deg, #F8F7F3 0%, #EEEDE8 100%); box-shadow: var(--clay); padding: 14px 16px; box-sizing: border-box; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: auto; animation-delay: {{sec.delay}};">
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; color: #77776F; flex-shrink: 0;">{{sec.title}}</span>
+                <sc-if value="{{sec.isRows}}" hint-placeholder-val="{{true}}">
+                  <sc-for list="{{sec.rows}}" as="r" hint-placeholder-count="4">
+                    <div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 12px; border-radius: 12px; background: linear-gradient(180deg, #E4E3DD, #EDECE7); box-shadow: var(--well); flex-shrink: 0;">
+                      <span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0;"><span style="font-size: 12.5px; font-weight: 600;">{{r.name}}</span><span style="font-size: 11px; color: #77776F; line-height: 1.35;">{{r.note}}</span></span>
+                      <sc-if value="{{r.isToggle}}" hint-placeholder-val="{{true}}">
+                    <button aria-label="{{r.aria}}" onClick="{{r.click}}" style="width: 64px; height: 28px; flex-shrink: 0; border: 0; padding: 3px; border-radius: 8px; background: #D7D6CF; box-shadow: var(--well); cursor: pointer; perspective: 160px;">
+                      <span class="mrock" style="display: flex; height: 100%; border-radius: 6px; overflow: hidden; transform: rotateY({{r.tilt}}); box-shadow: 0 3px 5px -2px rgba(0,0,0,.35), 0 0 0 1px #8F8E86;">
+                        <span style="flex: 1; display: flex; align-items: center; justify-content: center; background: {{r.onBg}}; color: {{r.onFg}}; font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600;">ON</span>
+                        <span style="flex: 1; display: flex; align-items: center; justify-content: center; background: {{r.offBg}}; color: {{r.offFg}}; font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600;">OFF</span>
+                      </span>
+                    </button>
+                      </sc-if>
+                      <sc-if value="{{r.isKey}}" hint-placeholder-val="{{false}}">
+                        <button class="cap3" onClick="{{r.click}}" style="height: 28px; padding: 0 11px; flex-shrink: 0; border: 0; border-radius: 8px; font-family: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; font-size: 11.5px; background: {{r.bg}}; box-shadow: {{r.sh}}; transform: translateY({{r.y}}); color: {{r.fg}};">{{r.text}}</button>
+                      </sc-if>
+                    </div>
+                  </sc-for>
+                </sc-if>
+                <sc-if value="{{sec.isSnips}}" hint-placeholder-val="{{false}}">
+                  <sc-for list="{{sec.snips}}" as="sn" hint-placeholder-count="3">
+                    <div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: linear-gradient(180deg, #E4E3DD, #EDECE7); box-shadow: var(--well); flex-shrink: 0;">
+                      <label for="{{sn.idc}}" style="position: absolute; left: -9999px;">Code</label>
+                      <input id="{{sn.idc}}" class="sinput" value="{{sn.code}}" onChange="{{sn.setCode}}" style="width: 70px; height: 28px; padding: 0 8px; box-sizing: border-box; border-radius: 7px; background: linear-gradient(180deg, #FFFFFF, #E9E8E2); box-shadow: inset 0 1px 0 #FFFFFF, 0 0 0 1px #8F8E86, 0 3px 0 #8F8E86; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600;">
+                      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #9A9A92;">→</span>
+                      <label for="{{sn.idt}}" style="position: absolute; left: -9999px;">Expands to</label>
+                      <input id="{{sn.idt}}" class="sinput" value="{{sn.text}}" onChange="{{sn.setText}}" style="flex: 1; min-width: 0; height: 28px; font-size: 13px;">
+                      <button class="cap3" aria-label="Delete snippet" onClick="{{sn.del}}" style="width: 28px; height: 28px; flex-shrink: 0; border: 0; border-radius: 8px; font-family: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; font-size: 13px; color: #111111; background: linear-gradient(180deg, #FFFFFF, #ECEBE5); box-shadow: inset 0 1px 0 #FFFFFF, 0 0 0 1px #8F8E86, 0 3px 0 #8F8E86;">×</button>
+                    </div>
+                  </sc-for>
+                  <button class="cap3" onClick="{{sec.add}}" style="align-self: flex-start; height: 32px; padding: 0 14px; border: 0; border-radius: 8px; font-family: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; font-size: 12px; color: #FFFFFF; background: linear-gradient(180deg, #3A3A37, #121211); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 0 0 1px #000000, 0 4px 0 #000000, 0 7px 12px -3px rgba(0,0,0,.5);">+ Add snippet</button>
+                </sc-if>
+                <sc-if value="{{sec.isCorners}}" hint-placeholder-val="{{false}}">
+                  <div style="flex: 1; display: flex; align-items: center; justify-content: center;">
+                    <div style="position: relative; width: 420px; height: 236px; border-radius: 14px; background: linear-gradient(160deg, #FFFFFF, #E4E3DD); box-shadow: inset 0 0 0 3px #111111, inset 0 4px 12px rgba(0,0,0,.12), 0 8px 0 #111111, 0 14px 24px -8px rgba(0,0,0,.35);">
+                      <span style="position: absolute; left: 50%; bottom: -26px; width: 90px; height: 14px; margin-left: -45px; border-radius: 3px; background: linear-gradient(180deg, #3A3A37, #111111);"></span>
+                      <span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #9A9A92;">PUSH THE POINTER INTO A CORNER</span>
+                      <sc-for list="{{sec.corners}}" as="cn" hint-placeholder-count="4">
+                        <button class="cap3" onClick="{{cn.click}}" style="position: absolute; left: {{cn.x}}; top: {{cn.y}}; height: 40px; padding: 0 14px; border: 0; border-radius: 8px; font-family: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; font-size: 12px; display: flex; align-items: center; gap: 7px; background: {{cn.bg}}; box-shadow: {{cn.sh}}; color: {{cn.fg}};"><span class="led" style="width: 6px; height: 6px; border-radius: 3px; background: {{cn.led}}; box-shadow: {{cn.glow}};"></span>{{cn.text}} ↻</button>
+                      </sc-for>
+                    </div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{sec.isLcd}}" hint-placeholder-val="{{false}}">
+                  <div class="lcd" style="border-radius: 10px; background: linear-gradient(180deg, #2A2D25, #1A1D17); box-shadow: inset 0 2px 6px rgba(0,0,0,.65), 0 1px 0 rgba(255,255,255,.9); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;">
+                    <sc-for list="{{sec.lines}}" as="ln" hint-placeholder-count="4">
+                      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: {{ln.c}}; text-shadow: 0 0 6px rgba(201,240,124,.35);">{{ln.t}}</span>
+                    </sc-for>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":740}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      t: 14 * 3600 + 56 * 60, k: 0, tab: 'today', focusSet: 25, focusEnd: null, focusDone: 0, quiet: false, look: { icon: 44, mag: 1.6, gap: 6, radius: 18, blur: 24, trans: 55, shadow: 50, speed: 1 }, theme: 'graphite', accent: '#E8501A', dockHover: null, zoom: null, zt: {}, snips: [[';sig', 'Regards, and your name'], [';addr', 'Hostel B-204, campus'], [';ty', 'Thank you so much!']], cornerAct: { tl: 0, tr: 1, bl: 2, br: 3 }, levers: { hide: true, reserve: true, alttab: true, taskview: false, gestures: true, winanim: true, startup: true, lowspace: true }, range: 'today', grp: 'all', flips: { cal: 1 }, mx: -500, my: -500, lit: false, corners: { tl: true, tr: true, bl: false, br: true }, tuneLvl: 1,
+      busy: {}, hold: {}, done: {}, closed: {}, off: { snip: true, sel: true },
+      vals: { eye: 20, lead: 10, ask: 'pause', hold: 'busy', duck: 30, limit: 80, yt: 60, sel: 'all' },
+    };
+  }
+  componentDidMount() {
+    this.timer = setInterval(() => this.setState({ t: this.state.t + 1 }), 1000);
+    this.count = setInterval(() => { const k = Math.min(1, this.state.k + 0.05); this.setState({ k }); if (k >= 1) clearInterval(this.count); }, 30);
+  }
+  componentWillUnmount() { clearInterval(this.timer); clearInterval(this.count); clearInterval(this.holdIv); (this.runs || []).forEach(clearInterval); }
+  run(id) {
+    if (this.state.busy[id] != null) return;
+    this.setState({ busy: { ...this.state.busy, [id]: 0 } });
+    const iv = setInterval(() => {
+      const p = (this.state.busy[id] || 0) + 0.05;
+      if (p >= 1) { clearInterval(iv); this.setState({ busy: { ...this.state.busy, [id]: 1 }, done: { ...this.state.done, [id]: true } }); }
+      else this.setState({ busy: { ...this.state.busy, [id]: p } });
+    }, 60);
+    this.runs = [...(this.runs || []), iv];
+  }
+  // Press and hold to confirm; let go early and it drains back.
+  holdStart(id) {
+    if (this.state.done[id]) return;
+    clearInterval(this.holdIv);
+    this.holdIv = setInterval(() => {
+      const p = (this.state.hold[id] || 0) + 0.045;
+      if (p >= 1) { clearInterval(this.holdIv); this.setState({ hold: { ...this.state.hold, [id]: 1 }, done: { ...this.state.done, [id]: true } }); }
+      else this.setState({ hold: { ...this.state.hold, [id]: p } });
+    }, 40);
+  }
+  holdEnd(id) {
+    clearInterval(this.holdIv);
+    if (!this.state.done[id]) this.setState({ hold: { ...this.state.hold, [id]: 0 } });
+  }
+  renderVals() {
+    const { t, k, tab, range, grp, busy, hold, done, closed, off, vals, flips, corners, tuneLvl, mx, my, lit, focusSet, focusEnd, focusDone, quiet, look, theme, accent, dockHover, levers, zoom, zt, snips, cornerAct } = this.state;
+    const two = (n) => String(n).padStart(2, '0');
+    const ease = 1 - Math.pow(1 - k, 3);
+    const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)}h ${two(Math.round(m % 60))}m` : `${Math.round(m)}m`);
+    const hour = Math.floor(t / 3600);
+    const set = (key, v) => this.setState({ vals: { ...vals, [key]: v } });
+    const examLeft = Math.max(0, 16 * 3600 - t);
+    const seed = (i, s) => Math.abs(Math.sin((i + 1) * s * 12.9898) * 43758.5453) % 1;
+    const pctOf = (x) => `${Math.round((x || 0) * 100)}%`;
+    const ORANGE = '#E8501A', GREEN = '#2F9E44', INK = '#111111', INKG = 'linear-gradient(180deg,#2B2B29,#0F0F0E)';
+    const raised = 'var(--clay-key)';
+
+    // Needs you.
+    const NEEDS = [
+      ['opened', 'Claude is waiting', 'nexus · 2 min ago', 'Open', 'click'],
+      ['signin', 'Wi-Fi needs sign-in', 'CAMPUS-WIFI', 'Sign in', 'run'],
+      ['clean', 'Storage almost full', '1.2 GB can go', 'Hold to clean', 'hold'],
+    ];
+    const openNeeds = NEEDS.filter((n) => !done[n[0]]);
+    const needs = NEEDS.map(([id, title, sub, action, how]) => {
+      const fin = !!done[id];
+      const p = how === 'run' ? busy[id] : how === 'hold' ? hold[id] : 0;
+      const going = p > 0 && !fin;
+      return {
+        title, sub,
+        action: going ? (how === 'run' ? 'Signing in…' : 'Keep holding…') : action, prog: going ? pctOf(p) : '0%',
+        mw: fin ? '0px' : '420px', o: fin ? 0 : 1, pad: fin ? '0px' : '0 8px 0 14px',
+        click: () => (how === 'click' ? this.setState({ done: { ...done, opened: true } }) : how === 'run' ? this.run(id) : null),
+        down: () => how === 'hold' && this.holdStart(id),
+        up: () => how === 'hold' && this.holdEnd(id),
+      };
+    });
+
+    // Screen time: ink bars; the current hour in signal orange.
+    const today = 185 + 100 + 58 + 24 + 13;
+    let st;
+    if (range === 'today') {
+      const bars = Array.from({ length: 24 }, (_, h) => {
+        const v = h > hour ? 0 : h >= 9 ? 0.25 + seed(h, 3) * 0.75 : seed(h, 5) * 0.08;
+        return { h: `${Math.max(2, v * 72 * ease)}px`, c: h > hour ? '#DEDDD7' : h === hour ? ORANGE : INK, d: `${0.3 + h * 0.02}s` };
+      });
+      st = { total: hm(today * ease), delta: '−40m vs yesterday', dc: GREEN, bars, gap: '3px' };
+    } else {
+      const week = [312, 405, today, 0, 0, 0, 0];
+      const bars = week.map((m, i) => ({ h: `${Math.max(2, (m / 420) * 72 * ease)}px`, c: i === 2 ? ORANGE : i < 2 ? INK : '#DEDDD7', d: `${0.1 + i * 0.05}s` }));
+      st = { total: hm(((312 + 405 + today) / 3) * ease), delta: 'daily average', dc: '#77776F', bars, gap: '14px' };
+    }
+    st.apps = [['Terminal', 185, false], ['Chrome', 100, false], ['YouTube', 58, true]].map(([name, m, lim], i) => ({
+      name, c: lim && m > vals.yt ? ORANGE : INK, w: `${(m / 185) * 100}%`, d: `${0.5 + i * 0.08}s`,
+      hasLimit: lim, limit: vals.yt, change: (e) => set('yt', Number(e.target.value)),
+      time: lim ? `${hm(m)} / ${hm(vals.yt)}` : hm(m), tc: lim && m > vals.yt * 0.9 ? ORANGE : '#77776F',
+    }));
+
+    // Performance.
+    const cpu = closed.chrome ? 16 : 34;
+    const pts = Array.from({ length: 23 }, (_, i) => [i * 10, 52 - (closed.chrome && i > 17 ? 0.25 : 0.45 + seed(i, 9) * 0.4) * 46]);
+    const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y.toFixed(1)}`).join(' ');
+    const pf = {
+      cpu: `${Math.round(cpu * ease)}%`, ram: closed.chrome ? '58%' : '77%',
+      tag: closed.chrome ? 'SMOOTH' : 'BUSY', led: closed.chrome ? GREEN : ORANGE,
+      line, area: `${line} L220,56 L0,56 Z`,
+      heavyLabel: closed.chrome ? 'Heaviest now' : 'Slowing you down', heavy: closed.chrome ? 'Nothing heavy' : 'Chrome · 2.1 GB',
+      btn: closed.chrome ? 'Done' : 'Close', btnBg: closed.chrome ? '#E4E3DD' : INKG, btnSh: closed.chrome ? 'var(--well)' : 'var(--clay-ink)', btnFg: closed.chrome ? '#8A8A82' : '#FFFFFF',
+      close: () => this.setState({ closed: { ...closed, chrome: true } }),
+    };
+
+    // Abilities: each one is switched by touching its own object, and shows practical details on hover.
+    const nextBreak = vals.eye - (Math.floor(t / 60) % vals.eye);
+    // Latching keys (tape deck): the chosen one stays pushed down with its light on.
+    const tapeOpts = (key, opts) => opts.map(([v, name]) => {
+      const on = vals[key] === v;
+      return { name, click: () => set(key, v), y: on ? '2px' : '0px', fg: on ? '#FFFFFF' : INK,
+        bg: on ? 'linear-gradient(180deg,#232321,#141413)' : 'linear-gradient(180deg,#FFFFFF,#EDECE7)',
+        sh: on ? 'inset 0 2px 5px rgba(0,0,0,.6), 0 0 0 1px #000000' : 'inset 0 1px 0 #FFFFFF, 0 0 0 1px #A9A89F, 0 3px 0 #A9A89F, 0 5px 8px -3px rgba(0,0,0,.28)',
+        led: on ? ORANGE : '#CFCEC7', glow: on ? `0 0 7px ${ORANGE}` : 'none' };
+    });
+    const knobRead = { eye: ['BREAK EVERY', (v) => `${v} MIN`], limit: ['UNPLUG AT', (v) => `${v}%`], duck: ['MUSIC ON CALLS', (v) => `${v}%`] };
+    // A knob: click its left half to turn down, right half to turn up, or scroll over it.
+    const step = (key, label, lo, hi, by) => {
+      const v = vals[key];
+      const frac = (v - lo) / (hi - lo);
+      const n = Math.min(13, Math.round((hi - lo) / by) + 1);
+      const turn = (dir) => set(key, Math.max(lo, Math.min(hi, v + dir * by)));
+      return {
+        isKnob: true, cap: knobRead[key][0], read: knobRead[key][1](v), aria: `${knobRead[key][0].toLowerCase()} ${knobRead[key][1](v)}. Click left to lower, right to raise.`,
+        rot: `${-135 + frac * 270}deg`,
+        ticks: Array.from({ length: n }, (_, i) => { const f = i / (n - 1); const lit = f <= frac + 1e-6; return { a: `${-135 + f * 270}deg`, c: lit ? ORANGE : '#C4C3BB', g: lit ? `0 0 5px ${ORANGE}` : 'none' }; }),
+        click: (e) => { const r = e.currentTarget.getBoundingClientRect(); turn(e.clientX < r.left + r.width / 2 ? -1 : 1); },
+        wheel: (e) => turn(e.deltaY < 0 ? 1 : -1),
+      };
+    };
+    const ARC = [-155, -112, -68, -25];
+    const choice = (key, opts) => {
+      if (key === 'lead') {
+        // Rotary selector: labelled positions around a dial.
+        const idx = Math.max(0, opts.findIndex(([v]) => v === vals[key]));
+        return {
+          isSelector: true, aria: `Remind me ${vals[key]} minutes before. Click to turn.`, rot: `${ARC[idx] + 90}deg`,
+          click: () => set(key, opts[(idx + 1) % opts.length][0]),
+          opts: opts.map(([v, name], i) => { const a = (ARC[i] * Math.PI) / 180; const on = i === idx; return { name, x: `${50 + Math.cos(a) * 38}%`, y: `${40 + Math.sin(a) * 30}px`, c: on ? ORANGE : '#8A8A82', g: on ? '0 0 6px rgba(232,80,26,.6)' : 'none', click: () => set(key, v) }; }),
+        };
+      }
+      if (opts.length === 2) {
+        // Rocker: the pressed side sinks and darkens.
+        const leftOn = vals[key] === opts[0][0];
+        const side = (on) => ({ bg: on ? 'linear-gradient(180deg,#232321,#141413)' : 'linear-gradient(180deg,#FFFFFF,#E8E7E1)', fg: on ? '#FFFFFF' : INK, led: on ? ORANGE : '#CFCEC7', glow: on ? `0 0 6px ${ORANGE}` : 'none' });
+        const L = side(leftOn), R = side(!leftOn);
+        return {
+          isRocker: true, aria: `${opts[0][1]} or ${opts[1][1]}: ${leftOn ? opts[0][1] : opts[1][1]}`, l: opts[0][1], r: opts[1][1], tilt: leftOn ? '-9deg' : '9deg',
+          lBg: L.bg, lFg: L.fg, lLed: L.led, lGlow: L.glow, rBg: R.bg, rFg: R.fg, rLed: R.led, rGlow: R.glow,
+          toggle: () => set(key, leftOn ? opts[1][0] : opts[0][0]),
+        };
+      }
+      return { isTape: true, opts: tapeOpts(key, opts) };
+    };
+    // Keycaps with real travel: a used one stays down.
+    const chips = (items) => ({
+      isKeys: true,
+      items: items.map(([id, text, doneText, primary]) => {
+        const d = !!done[id];
+        return {
+          text: d ? doneText : text, y: d ? '3px' : '0px', fg: d ? '#8A8A82' : primary ? '#FFFFFF' : INK,
+          bg: d ? 'linear-gradient(180deg,#DEDDD6,#E6E5DF)' : primary ? 'linear-gradient(180deg,#3A3A37,#121211)' : 'linear-gradient(180deg,#FFFFFF,#ECEBE5)',
+          sh: d ? 'inset 0 2px 4px rgba(0,0,0,.2), 0 0 0 1px #BDBCB5, 0 1px 0 #BDBCB5' : primary ? 'inset 0 1px 0 rgba(255,255,255,.22), 0 0 0 1px #000000, 0 4px 0 #000000, 0 7px 12px -3px rgba(0,0,0,.5)' : 'inset 0 1px 0 #FFFFFF, 0 0 0 1px #8F8E86, 0 4px 0 #8F8E86, 0 6px 10px -3px rgba(0,0,0,.3)',
+          click: () => this.setState({ done: { ...done, [id]: true } }),
+        };
+      }),
+    });
+    const signinOk = !!done.signin;
+    const chromeGone = closed.chrome || done.g1;
+    const isOn = (id) => (id === 'tune' ? tuneLvl > 0 : id === 'corners' ? Object.values(corners).some(Boolean) : !off[id]);
+    const flipOf = (id) => () => this.setState({ off: { ...off, [id]: !off[id] }, flips: { ...flips, [id]: (flips[id] || 0) + 1 } });
+    const P = (rows) => rows.map(([l, v, hot]) => ({ l, v, c: hot ? ORANGE : '#BDBCB5' }));
+    const CORNER = [['tl', 'Top left', 'Show desktop', '6px', '6px'], ['tr', 'Top right', 'Lock', '66px', '6px'], ['bl', 'Bottom left', 'Search', '6px', '26px'], ['br', 'Bottom right', 'Palette', '66px', '26px']];
+    const cornersOn = CORNER.filter(([id]) => corners[id]).length;
+
+    // [id, group, name, kind, look(on), off hint, live, control, peek title, peek rows]
+    const AB = [
+      ['eye', 'DAILY', 'Eye breaks', 'eye', (on) => ({ lid: on ? 1 : 0.06, closedO: on ? 0 : 1, iris: on ? '#E8501A' : '#BDBCB5', blink: on ? 'blink' : '', big: on ? `${nextBreak}m` : 'zz', small: on ? 'TO NEXT BREAK' : 'RESTING' }), 'tap the eye',
+        `EVERY ${vals.eye} MIN`, step('eye', `${vals.eye} min`, 10, 60, 5), 'TODAY', P([['Last break', '13 min ago'], ['Taken', '9 of 11'], ['Longest stretch', '48 min', true]])],
+      ['cal', 'DAILY', 'Calendar', 'bell', (on) => ({ swing: on ? (flips.cal % 2 ? 'swingA' : 'swingB') : '', bellFill: on ? '#FFC9B5' : '#FFFFFF', slash: on ? 0 : 1, big: on ? 'CN Exam · 4:00' : 'Muted', small: on ? `RING ${vals.lead} MIN BEFORE` : 'NO HEADS-UPS' }), 'tap the bell',
+        `EXAM IN ${hm(examLeft / 60).toUpperCase()}`, choice('lead', [[5, '5m'], [10, '10m'], [15, '15m'], [30, '30m']]), 'COMING UP', P([['CN Exam · Room 204', '4:00 PM', true], ['Club meeting · Meet', '6:30 PM'], ['DAA assignment due', 'Fri']])],
+      ['notif', 'DAILY', 'Notifications', 'island', (on) => ({ w: on ? '168px' : '26px', textO: on ? 1 : 0 }), 'tap the island',
+        '23 TODAY · 1 HELD', choice('hold', [['busy', 'Hold if busy'], ['never', 'Never']]), 'TODAY', P([['WhatsApp', '12'], ['Gmail', '6'], ['Teams · held while busy', '1', true]])],
+      ['battery', 'DAILY', 'Battery care', 'battery', (on) => ({ fill: 35, fc: on ? INK : '#BDBCB5', tickX: 4 + (vals.limit / 100) * 56, tickO: on ? 1 : 0, big: on ? `STOPS AT ${vals.limit}%` : 'NO LIMIT', small: 'HEALTH 94%' }), 'tap the battery',
+        'ON BATTERY · 62%', step('limit', `Unplug at ${vals.limit}%`, 60, 100, 5), 'BATTERY', P([['Health', '94%'], ['Charge cycles', '212'], ['Last unplugged', '80% · 9:12 AM']])],
+      ['claude', 'WORK', 'Claude Code', 'spark', (on) => ({ spin: on ? 'spin' : '', c: on ? '#E8501A' : '#BDBCB5', big: on ? 'WORKING' : 'HIDDEN', small: on ? 'NEXUS · 0:12' : 'NOT IN THE ISLAND' }), 'tap the spark',
+        'NEXUS · 38 PROMPTS TODAY', choice('ask', [['pause', 'Pause music'], ['chime', 'Chime'], ['quiet', 'Silent']]), 'NOW', P([['Editing dot.rs', '0:12', true], ['Asked you last', '2:41 PM'], ['Time with Claude today', '4h 10m']])],
+      ['meet', 'WORK', 'Meetings', 'mic', (on) => ({ waveO: on ? 1 : 0, slash: on ? 0 : 1, big: on ? 'LISTENING' : 'OFF', small: on ? `MUSIC → ${vals.duck}%` : 'MUSIC STAYS' }), 'tap the mic',
+        'MIC IDLE', step('duck', `Music to ${vals.duck}%`, 0, 60, 10), 'CALLS TODAY', P([['Google Meet', '42 min'], ['Discord', '18 min'], ['Music lowered', '2×']])],
+      ['snip', 'WORK', 'Snippets', 'key', (on) => ({ capBg: on ? 'linear-gradient(180deg,#FFFFFF,#E7E6E0)' : 'linear-gradient(180deg,#DAD9D3,#E4E3DD)', capSh: on ? 'inset 0 1px 0 #FFFFFF, 0 0 0 1.5px #3A3A35, 0 4px 0 #3A3A35, 0 7px 10px -3px rgba(0,0,0,.35)' : 'inset 0 2px 4px rgba(0,0,0,.18), 0 0 0 1.5px #8A8A82, 0 1px 0 #8A8A82', capY: on ? '-2px' : '2px', capFg: on ? INK : '#8A8A82', outO: on ? 1 : 0.3 }), 'press the key',
+        '3 SNIPPETS · USED 14×', chips([['s1', 'Edit', 'Saved'], ['s3', '+ New', 'Added', true]]), 'YOUR SNIPPETS', P([[';sig', 'Regards, …'], [';addr', 'Hostel B-204, …'], [';ty', 'Thank you so much!']])],
+      ['sel', 'WORK', 'Selection pill', 'select', (on) => ({ hl: on ? '#FFC9B5' : 'transparent', hfg: on ? INK : '#3A3A35', pillO: on ? 1 : 0, pillY: on ? '0px' : '6px', pill: vals.sel === 'all' ? 'Search · Define · Copy · Phone' : 'Search · Copy' }), 'tap the text',
+        'USED 8× TODAY', choice('sel', [['all', 'All four'], ['min', 'Search + Copy']]), 'MOST USED', P([['Search', '5×'], ['Copy', '3×'], ['Send to phone', '0×']])],
+      ['corners', 'WORK', 'Hot corners', 'corners', () => ({ big: `${cornersOn} OF 4`, small: 'CORNERS ON' }), 'tap a corner',
+        corners.tl ? 'TOP-LEFT · SHOW DESKTOP' : 'TOP-LEFT OFF', chips([['k1', 'Change actions', 'Saved']]), 'CORNERS', P(CORNER.map(([id, name, act]) => [name, corners[id] ? act : 'off', corners[id]]))],
+      ['wifi', 'SYSTEM', 'Wi-Fi sign-in', 'lock', (on) => ({ shackle: on ? '-6px' : '0px', body: on ? 'url(#lockG)' : '#BDBCB5', hole: on ? '#F3F2EE' : '#8A8A82', bars: [0.35, 0.55, 0.8, 1].map((h, i) => ({ h: `${h * 26}px`, c: i === 3 ? '#CFCEC7' : signinOk ? INK : ORANGE })), big: on ? 'AUTO' : 'MANUAL', small: on ? 'SIGN-IN' : 'SIGN-IN' }), 'tap the lock',
+        signinOk ? 'ONLINE · 42 MS' : 'SESSION ENDED', { isPush: true, title: signinOk ? 'Signed in' : busy.signin != null ? 'Signing in…' : 'Sign in now', sub: signinOk ? 'ONLINE · 42 MS' : 'PRESS · CAMPUS-WIFI', dash: `${((signinOk ? 1 : busy.signin || 0) * 144.5).toFixed(1)} 144.5`, ringC: signinOk ? GREEN : ORANGE, led: signinOk ? GREEN : ORANGE, ledCls: signinOk || busy.signin != null ? '' : 'pulse', capBg: 'radial-gradient(circle at 35% 28%, #4A4A46, #1A1A19 65%)', act: () => this.run('signin') },
+        'CAMPUS-WIFI', P([['Signed in', signinOk ? 'just now' : '2:10 PM'], ['Session renews', '8:00 PM'], ['Login', 'saved in Windows']])],
+      ['clean', 'SYSTEM', 'Clean-up', 'radar', (on) => ({ sweep: on ? 'sweep' : '', armO: on ? 1 : 0.25, blip: on && !done.clean ? 1 : 0, big: on ? 'WATCHING' : 'NOT WATCHING', small: done.clean ? '10.2 GB FREE' : '9 GB FREE' }), 'tap the radar',
+        done.clean ? 'FREED 1.2 GB' : '1.2 GB CAN GO', { isHold: true, label: done.clean ? 'Freed 1.2 GB ✓' : hold.clean > 0 ? 'Keep holding…' : 'Hold to clean 1.2 GB', level: done.clean ? '0%' : pctOf(hold.clean), waveO: done.clean ? 0 : 1, fg: done.clean ? GREEN : hold.clean > 0.55 ? '#FFFFFF' : INK, down: () => this.holdStart('clean'), up: () => this.holdEnd('clean') },
+        'CAN BE FREED', P(done.clean ? [['Temp files', 'cleaned'], ['Browser cache', 'cleaned'], ['Recycle bin', 'emptied']] : [['Temp files', '640 MB', true], ['Browser cache', '420 MB'], ['Recycle bin', '140 MB']])],
+      ['guard', 'SYSTEM', 'App guard', 'shield', (on) => ({ fill: on ? 'url(#shieldG)' : '#FFFFFF', check: on ? 1 : 0, big: on ? 'GUARDING' : 'OFF', small: chromeGone ? 'ALL QUIET' : '1 FLAGGED' }), 'tap the shield',
+        chromeGone ? 'ALL QUIET' : 'CHROME · 2.1 GB', chips([['g1', 'Close Chrome', 'Closed', true], ['g2', 'Ignore', 'Ignored']]), 'HEAVIEST NOW', P([['Chrome · 12 tabs', chromeGone ? 'closed' : '2.1 GB', !chromeGone], ['Teams · background', '820 MB'], ['Defender scan', '12% CPU']])],
+      ['tune', 'SYSTEM', 'Tune-up', 'knob', () => ({ rot: tuneLvl === 0 ? '-90deg' : tuneLvl === 1 ? '0deg' : '90deg', l0: tuneLvl === 0 ? ORANGE : '#9A9A92', l1: tuneLvl === 1 ? ORANGE : '#9A9A92', l2: tuneLvl === 2 ? ORANGE : '#9A9A92' }), 'turn the knob',
+        tuneLvl === 0 ? 'WINDOWS AS SHIPPED' : tuneLvl === 1 ? '12 TWEAKS · 3 NEW' : '15 TWEAKS', chips([['tw', 'Apply 3 new', 'Applied', true], ['tu', 'Undo last', 'Undone']]), 'LAST CHANGES', P([['Start menu ads removed', 'Tue'], ['Widgets board off', 'Tue'], ['Bing in search off', 'Mon']])],
+    ];
+    const ZOOMABLE = ['cal', 'snip', 'corners', 'guard', 'tune', 'claude'];
+    const abil = AB.map(([id, group, name, kind, look, hint, live, ctl, peekTitle, peek], i) => {
+      const on = isOn(id);
+      const shown = grp === 'all' || grp === group;
+      const row = Math.floor(i / 5);
+      const k = { [kind]: true };
+      let s = look(on);
+      if (kind === 'corners') {
+        s = { ...s, corners: CORNER.map(([cid, cname, act, x, y]) => ({ x, y, label: `${cname}: ${act}, ${corners[cid] ? 'on' : 'off'}`, c: corners[cid] ? ORANGE : '#CFCEC7', g: corners[cid] ? `0 0 8px ${ORANGE}` : 'none', click: () => this.setState({ corners: { ...corners, [cid]: !corners[cid] } }) })) };
+      }
+      return {
+        group, name, k, s, peek, peekTitle, canZoom: ZOOMABLE.includes(id), zoom: () => this.setState({ zoom: id }),
+        isButton: kind !== 'corners', isCorners: kind === 'corners',
+        instLabel: kind === 'knob' ? `${name}: ${['off', 'recommended', 'all'][tuneLvl]}. Turn the knob to change.` : `${name}: ${on ? 'on' : 'off'}. ${hint[0].toUpperCase()}${hint.slice(1)} to switch.`,
+        flip: kind === 'knob' ? () => this.setState({ tuneLvl: (tuneLvl + 1) % 3 }) : flipOf(id),
+        live: on ? live : `OFF · ${hint.toUpperCase()}`, sc: on ? '#3A3A35' : ORANGE,
+        bg: on ? 'linear-gradient(180deg,#F8F7F3,#EEEDE8)' : 'linear-gradient(180deg,#ECEBE6,#E3E2DC)', fg: on ? INK : '#8A8A82', delay: `${0.03 * i}s`, fo: shown ? 1 : 0.22,
+        led: on ? GREEN : '#BDBCB5', glow: on ? `0 0 6px ${GREEN}` : 'none',
+        dim: on ? 1 : 0.4, pe: on && shown ? 'auto' : 'none',
+        peekCls: row === 2 ? 'up' : '', pt: row === 2 ? 'auto' : 'calc(100% - 4px)', pb: row === 2 ? 'calc(100% - 4px)' : 'auto',
+        c: ctl,
+        pw: flips[id] && on ? (flips[id] % 2 ? 'pwA' : 'pwB') : '',
+      };
+    });
+    const onCount = AB.filter(([id]) => isOn(id)).length;
+    const groups = [['all', 'All'], ['DAILY', 'Daily'], ['WORK', 'Work'], ['SYSTEM', 'System']].map(([id, name]) => ({ name, bg: grp === id ? 'linear-gradient(180deg,#FFFFFF,#F0EFEA)' : 'transparent', sh: grp === id ? raised : 'none', click: () => this.setState({ grp: id }) }));
+
+    // ── Today: Claude hub ──
+    const keycap = (state, primary) => ({
+      bg: state === 'down' ? 'linear-gradient(180deg,#DEDDD6,#E6E5DF)' : primary ? 'linear-gradient(180deg,#3A3A37,#121211)' : 'linear-gradient(180deg,#FFFFFF,#ECEBE5)',
+      sh: state === 'down' ? 'inset 0 2px 4px rgba(0,0,0,.2), 0 0 0 1px #BDBCB5, 0 1px 0 #BDBCB5' : primary ? 'inset 0 1px 0 rgba(255,255,255,.22), 0 0 0 1px #000000, 0 4px 0 #000000, 0 7px 12px -3px rgba(0,0,0,.5)' : 'inset 0 1px 0 #FFFFFF, 0 0 0 1px #8F8E86, 0 4px 0 #8F8E86, 0 6px 10px -3px rgba(0,0,0,.3)',
+      y: state === 'down' ? '3px' : '0px', fg: state === 'down' ? '#8A8A82' : primary ? '#FFFFFF' : INK,
+    });
+    const answered = !!done.answerShila;
+    const SESS = [
+      ['nexus', 'WORKING', 'Editing src/plugins/settings_ui/dot.rs · 0:12', 'work', 'Open', 'openNexus'],
+      ['Acme', answered ? 'WORKING' : 'WAITING FOR YOU', answered ? 'Continuing with SQLite' : 'Asked 2 min ago: “Postgres or SQLite for the cache?”', answered ? 'work' : 'wait', 'Answer', 'answerShila'],
+      ['Lantern', 'IDLE · 1H', 'Last: fixed the audio sync drift', 'idle', 'Resume', 'resumeMM'],
+    ];
+    const waiting = SESS.filter((s) => s[3] === 'wait');
+    const cl = {
+      sessions: SESS.map(([name, status, detail, kind, btn, id]) => {
+        const d = !!done[id] && kind !== 'wait';
+        const kc = keycap(d ? 'down' : 'up', kind === 'wait');
+        return {
+          name, status, detail, stc: kind === 'wait' ? ORANGE : kind === 'work' ? '#3A3A35' : '#9A9A92',
+          led: kind === 'wait' ? ORANGE : kind === 'work' ? GREEN : '#BDBCB5', ledCls: kind === 'wait' ? 'pulse' : '',
+          bg: kind === 'wait' ? 'linear-gradient(180deg,#FFF3EC,#FBE7DC)' : 'linear-gradient(180deg,#E8E7E2,#F1F0EB)',
+          sh: kind === 'wait' ? 'inset 0 0 0 1px rgba(232,80,26,.45), 0 6px 14px -8px rgba(232,80,26,.45)' : 'var(--well)',
+          btn: d ? 'Opened' : btn, kbg: kc.bg, ksh: kc.sh, ky: kc.y, kfg: kc.fg,
+          click: () => this.setState({ done: { ...done, [id]: true } }),
+        };
+      }),
+      bars: Array.from({ length: 24 }, (_, h) => { const v = h > hour ? 0 : h >= 10 ? 0.3 + seed(h, 7) * 0.7 : 0; return { h: `${Math.max(2, v * 34 * ease)}px`, c: h === hour ? ORANGE : h > hour ? '#DEDDD6' : INK, d: `${0.2 + h * 0.02}s` }; }),
+      projects: [['nexus', 'pj1'], ['Acme', 'pj2'], ['Lantern', 'pj3'], ['Other…', 'pj4']].map(([name, id]) => { const kc = keycap(done[id] ? 'down' : 'up', false); return { name: done[id] ? 'Opening…' : name, ...kc, click: () => this.setState({ done: { ...done, [id]: true } }) }; }),
+    };
+
+    // ── Today: study & focus (a kitchen timer) ──
+    const running = focusEnd != null && focusEnd > t;
+    const left = running ? focusEnd - t : 0;
+    const shownMin = running ? left / 60 : focusSet;
+    const tf = shownMin / 60;
+    const fx = {
+      exam: `${Math.floor(examLeft / 3600)}:${two(Math.floor(examLeft / 60) % 60)}:${two(examLeft % 60)}`,
+      rot: `${-150 + tf * 300}deg`, speed: running ? '1s linear' : '.55s cubic-bezier(.3,1.7,.4,1)', cursor: running ? 'default' : 'ew-resize',
+      ticks: Array.from({ length: 13 }, (_, i) => { const f = i / 12; const litT = f <= tf + 1e-6 && (running || focusSet > 0); return { a: `${-150 + f * 300}deg`, len: i % 3 === 0 ? '11px' : '6px', c: litT ? ORANGE : '#B9B8B0', g: litT ? `0 0 6px ${ORANGE}` : 'none' }; }),
+      read: running ? `${two(Math.floor(left / 60))}:${two(left % 60)}` : `${focusSet}:00`,
+      note: running ? 'Focusing. Claude can still reach you.' : focusDone ? 'Nice work. Take five, then go again.' : 'Turn the dial, then start.',
+      tags: running ? [{ t: 'YOUTUBE MUTED', bg: '#111111', fg: '#F3F2EE', led: ORANGE }, { t: 'NOTIFICATIONS HELD', bg: '#111111', fg: '#F3F2EE', led: ORANGE }] : [{ t: 'MUTES YOUTUBE', bg: '#E4E3DD', fg: '#77776F', led: '#BDBCB5' }, { t: 'HOLDS NOTIFICATIONS', bg: '#E4E3DD', fg: '#77776F', led: '#BDBCB5' }],
+      btn: running ? 'Stop' : `Start ${focusSet} min`, ...(() => { const kc = keycap('up', !running); return { kbg: kc.bg, ksh: kc.sh, kfg: kc.fg }; })(),
+      go: () => (running ? this.setState({ focusEnd: null }) : this.setState({ focusEnd: t + focusSet * 60, quiet: true })),
+      aria: running ? `Focus timer: ${Math.ceil(left / 60)} minutes left` : `Focus timer set to ${focusSet} minutes. Click left to lower, right to raise.`,
+      turn: (e) => { if (running) return; const r = e.currentTarget.getBoundingClientRect(); const d = e.clientX < r.left + r.width / 2 ? -5 : 5; this.setState({ focusSet: Math.max(5, Math.min(60, focusSet + d)) }); },
+      wheel: (e) => { if (running) return; this.setState({ focusSet: Math.max(5, Math.min(60, focusSet + (e.deltaY < 0 ? 5 : -5))) }); },
+      sessions: `${focusDone + 2} SESSIONS TODAY`,
+    };
+
+    // ── Today: quick fixes ──
+    const wifiOk = !!done.signin;
+    const drained = !!done.clean;
+    const qf = {
+      wifi: { led: wifiOk ? GREEN : ORANGE, ringC: wifiOk ? GREEN : ORANGE, dash: `${((wifiOk ? 1 : busy.signin || 0) * 213.6).toFixed(1)} 213.6`, title: wifiOk ? 'Online' : busy.signin != null ? 'Signing in…' : 'Press to sign in', sub: wifiOk ? 'CAMPUS-WIFI · 42 MS' : 'CAMPUS-WIFI · SESSION ENDED', act: () => this.run('signin') },
+      space: { led: drained ? GREEN : ORANGE, used: '74%', junk: drained ? '0%' : `${(16 * (1 - (hold.clean || 0))).toFixed(1)}%`, waveO: drained ? 0 : 1, free: drained ? '10.2 GB' : '9.0 GB', note: drained ? 'Junk drained. Freed 1.2 GB.' : hold.clean > 0 ? 'Keep holding…' : 'Hold the tank to drain 1.2 GB of junk.', aria: drained ? 'Junk drained' : 'Hold to drain 1.2 GB of junk', down: () => this.holdStart('clean'), up: () => this.holdEnd('clean') },
+      heavy: {
+        led: closed.chrome ? GREEN : ORANGE, cpu: closed.chrome ? '16%' : '34%', note: closed.chrome ? 'Running light now.' : 'Chrome is slowing you down.',
+        rows: [['chrome', 'Chrome · 12 tabs', '2.1 GB', 84, ORANGE], ['teams', 'Teams', '820 MB', 33, INK]].map(([id, name, mem, w, c]) => { const gone = !!closed[id]; const kc = keycap(gone ? 'down' : 'up', id === 'chrome'); return { name, mem: gone ? 'closed' : mem, w: gone ? '0%' : `${w}%`, c, btn: gone ? 'Closed' : 'Close', bg: kc.bg, sh: kc.sh, y: kc.y, fg: kc.fg, click: () => this.setState({ closed: { ...closed, [id]: true } }) }; }),
+      },
+      quiet: { rot: quiet ? '-32deg' : '32deg', onC: quiet ? ORANGE : '#9A9A92', offC: quiet ? '#9A9A92' : INK, led: quiet ? ORANGE : '#BDBCB5', glow: quiet ? `0 0 6px ${ORANGE}` : 'none', state: quiet ? (running ? 'ON · WITH FOCUS' : 'ON') : 'OFF', note: quiet ? 'Notifications wait in the island. Calls and Claude still get through.' : 'Flip up to hold notifications.', aria: `Quiet: ${quiet ? 'on' : 'off'}`, flip: () => this.setState({ quiet: !quiet }) },
+    };
+    const needN = [!wifiOk, !drained, !closed.chrome].filter(Boolean).length;
+    qf.need = needN ? `· ${needN} NEED YOU` : '· ALL GOOD';
+    qf.nc = needN ? ORANGE : GREEN;
+
+    // ── Look & feel: a live dock, a console of knobs, theme cartridges, levers ──
+    const lerp = (a, b, f) => a + (b - a) * f;
+    const leverOf = (key, name, note) => {
+      const on = !!levers[key];
+      return { name, note, rot: on ? '-30deg' : '30deg', led: on ? GREEN : '#BDBCB5', glow: on ? `0 0 6px ${GREEN}` : 'none', aria: `${name}: ${on ? 'on' : 'off'}`, flip: () => this.setState({ levers: { ...levers, [key]: !on } }) };
+    };
+    const KNOBS = [['icon', 'Icon size', 32, 64, 4, (v) => `${v}px`], ['mag', 'Magnify', 1, 2, 0.1, (v) => `${v.toFixed(1)}×`], ['gap', 'Spacing', 0, 16, 2, (v) => `${v}px`], ['radius', 'Corners', 4, 30, 2, (v) => `${v}px`], ['blur', 'Blur', 0, 40, 4, (v) => `${v}px`], ['trans', 'See-through', 0, 100, 10, (v) => `${v}%`], ['shadow', 'Shadows', 0, 100, 10, (v) => `${v}%`], ['speed', 'Motion', 0.5, 2, 0.25, (v) => `${v.toFixed(2)}×`]];
+    const THEMES = { graphite: ['Graphite', 'linear-gradient(160deg,#3A3A37,#141413)', true], paper: ['Paper', 'linear-gradient(160deg,#FFFFFF,#DAD9D2)', false], midnight: ['Midnight', 'linear-gradient(160deg,#1E2A44,#0A0F1C)', true], aurora: ['Aurora', 'linear-gradient(160deg,#7FD1C3,#6A5ACD 60%,#2A1E4A)', true] };
+    const dark = THEMES[theme][2];
+    const L = look;
+    const icons = [['T', '#1A1A19'], ['C', '#3B82F6'], ['Y', '#E53935'], ['F', '#F2A93B'], ['V', '#2F6FED'], ['S', '#2FB45A'], ['M', '#8E8E86']];
+    const lk = {
+      wall: theme === 'paper' ? 'linear-gradient(160deg,#F1EFE8,#C9D6DF)' : theme === 'midnight' ? 'linear-gradient(160deg,#1B2A4A,#0B1020)' : theme === 'aurora' ? 'linear-gradient(160deg,#2A1E4A,#0F3B44)' : 'linear-gradient(160deg,#5E6B66,#23292A)',
+      blobA: `radial-gradient(circle, ${accent}, transparent 70%)`, blobB: theme === 'aurora' ? 'radial-gradient(circle,#7FD1C3,transparent 70%)' : 'radial-gradient(circle,#F2C14E,transparent 70%)',
+      labelC: theme === 'paper' ? '#3A3A35' : 'rgba(255,255,255,.7)', accent,
+      gap: `${L.gap}px`, radius: `${L.radius}px`, blur: `${L.blur}px`, speed: `${(0.45 / L.speed).toFixed(2)}s`,
+      dockBg: dark ? `rgba(20,20,19,${lerp(0.92, 0.25, L.trans / 100).toFixed(2)})` : `rgba(255,255,255,${lerp(0.95, 0.3, L.trans / 100).toFixed(2)})`,
+      dockSh: `inset 0 1px 0 rgba(255,255,255,${dark ? 0.15 : 0.8}), 0 0 0 1px rgba(0,0,0,.25), 0 ${Math.round(L.shadow / 6)}px ${Math.round(L.shadow / 2.5)}px -6px rgba(0,0,0,${(L.shadow / 160).toFixed(2)})`,
+      unhover: () => this.setState({ dockHover: null }),
+      icons: icons.map(([g, bg], i) => {
+        const f = dockHover == null ? 0 : Math.max(0, 1 - Math.abs(i - dockHover) / 2.2);
+        const s = L.icon * (1 + (L.mag - 1) * f * f * (3 - 2 * f));
+        return { g, s: `${s.toFixed(1)}px`, r: `${(s * 0.26).toFixed(1)}px`, fs: `${(s * 0.36).toFixed(1)}px`, bg: `linear-gradient(160deg, ${bg}, ${bg}CC)`, hover: () => this.setState({ dockHover: i }) };
+      }),
+      themes: Object.entries(THEMES).map(([id, [name, sw]]) => ({ name, sw, y: theme === id ? '3px' : '0px', sh: theme === id ? 'inset 0 2px 4px rgba(0,0,0,.2), 0 0 0 2px #E8501A, 0 1px 0 #BDBCB5' : 'inset 0 1px 0 #FFFFFF, 0 0 0 1px #8F8E86, 0 4px 0 #8F8E86, 0 6px 10px -3px rgba(0,0,0,.3)', click: () => this.setState({ theme: id }) })),
+      accents: [['Ember', '#E8501A', '#9E330D'], ['Sky', '#2F80ED', '#1A4E99'], ['Mint', '#2FB47E', '#1B6E4C'], ['Violet', '#8B5CF6', '#5233A8'], ['Gold', '#E9B023', '#9C7310'], ['Ink', '#3A3A37', '#0F0F0E']].map(([name, c, d]) => ({ name, c, d, y: accent === c ? '2px' : '0px', sh: accent === c ? '0 0 0 3px #F3F2EE, 0 0 0 5px ' + c + ', 0 1px 2px rgba(0,0,0,.3)' : '0 3px 0 ' + d + ', 0 5px 9px -3px rgba(0,0,0,.35)', click: () => this.setState({ accent: c }) })),
+      knobs: KNOBS.map(([key, name, lo, hi, by, fmt]) => {
+        const v = L[key];
+        const frac = (v - lo) / (hi - lo);
+        const turn = (dir) => this.setState({ look: { ...L, [key]: Math.round(Math.max(lo, Math.min(hi, v + dir * by)) * 100) / 100 } });
+        return {
+          name, read: fmt(v), aria: `${name}: ${fmt(v)}. Click left to lower, right to raise.`, rot: `${-135 + frac * 270}deg`,
+          ticks: Array.from({ length: 11 }, (_, i) => { const f = i / 10; const on = f <= frac + 1e-6; return { a: `${-135 + f * 270}deg`, c: on ? ORANGE : '#C4C3BB', g: on ? `0 0 5px ${ORANGE}` : 'none' }; }),
+          click: (e) => { const r = e.currentTarget.getBoundingClientRect(); turn(e.clientX < r.left + r.width / 2 ? -1 : 1); },
+          wheel: (e) => turn(e.deltaY < 0 ? 1 : -1),
+        };
+      }),
+      levers: [['hide', 'Hide taskbar', 'Use the LumiBar dock instead.'], ['reserve', 'Reserve space', 'Windows stop above the dock.'], ['alttab', 'Alt+Tab', 'Live previews switcher.'], ['taskview', 'Task View', 'Win+Tab opens LumiBar.'], ['gestures', 'Gestures', 'Three-finger swipes.'], ['winanim', 'Window motion', 'Windows glide to the dock.']].map(([k, n, note]) => leverOf(k, n, note)),
+    };
+
+    // ── System ──
+    const restarted = !!done.restart;
+    const sy = {
+      levers: [leverOf('startup', 'Start with Windows', 'Open LumiBar when you sign in.'), leverOf('lowspace', 'Low space alerts', 'A nudge when disk or memory runs low.')],
+      keys: [[['Click'], 'The island', 'Opens this board.'], [['Win', 'Space'], 'Search & commands', 'Apps, files, math and quick add.'], [['Win', 'Shift', 'V'], 'Clipboard history', 'Your last 30 copies, with pins.'], [['Win', 'Shift', 'T'], 'Copy text from screen', 'Drag over any area to copy its text.'], [['Win', 'Alt', '←→'], 'Window tiling', 'Snap the active window.'], [['Space'], 'Peek', 'Hold over a dock preview.'], [['3 fingers'], 'Switch apps', 'Swipe on the touchpad.']].map(([caps, name, note]) => ({ name, note, caps: caps.map((k, i) => ({ k, plus: i < caps.length - 1 ? 'inline' : 'none' })) })),
+      wifiNote: done.forgetWifi ? 'Forgotten. LumiBar will ask next time.' : 'CAMPUS-WIFI · stored in Windows Credential Manager', ftext: done.forgetWifi ? 'Forgotten' : 'Forget', ...(() => { const kc = keycap(done.forgetWifi ? 'down' : 'up', false); return { fbg: kc.bg, fsh: kc.sh, fy: kc.y, ffg: kc.fg }; })(), forget: () => this.setState({ done: { ...done, forgetWifi: true } }),
+      restart: () => this.run('restart'), rc: restarted ? GREEN : ORANGE, rdash: `${((restarted ? 1 : busy.restart || 0) * 163.4).toFixed(1)} 163.4`, rt: restarted ? 'Restarted' : busy.restart != null ? 'Restarting…' : 'Restart LumiBar',
+      qdown: () => this.holdStart('quit'), qup: () => this.holdEnd('quit'), qlevel: pctOf(hold.quit), qfg: (hold.quit || 0) > 0.5 ? '#FFFFFF' : INK, qlabel: done.quit ? 'LumiBar would quit now' : hold.quit > 0 ? 'Keep holding…' : 'Hold to quit LumiBar',
+    };
+
+    // ── Abilities, zoomed: every option and list, in place ──
+    const keyc = (primary, isDone) => { const kc = keycap(isDone ? 'down' : 'up', primary); return { bg: kc.bg, sh: kc.sh, y: kc.y, fg: kc.fg }; };
+    const tog = (key, name, note, dflt) => {
+      const id = `${zoom}:${key}`;
+      const on = zt[id] == null ? dflt : zt[id];
+      return { isToggle: true, name, note, aria: `${name}: ${on ? 'on' : 'off'}`, tilt: on ? '-10deg' : '10deg',
+        onBg: on ? 'linear-gradient(180deg,#232321,#141413)' : 'linear-gradient(180deg,#FFFFFF,#E8E7E1)', onFg: on ? '#FFFFFF' : '#9A9A92',
+        offBg: on ? 'linear-gradient(180deg,#FFFFFF,#E8E7E1)' : 'linear-gradient(180deg,#232321,#141413)', offFg: on ? '#9A9A92' : '#FFFFFF',
+        click: () => this.setState({ zt: { ...zt, [id]: !on } }) };
+    };
+    const keyRow = (id, name, note, text, doneText, primary) => ({ isKey: true, name, note, text: done[id] ? doneText : text, ...keyc(primary, !!done[id]), click: () => this.setState({ done: { ...done, [id]: true } }) });
+    const rows = (title, list) => ({ title, isRows: true, rows: list });
+    const lcd = (title, lines) => ({ title, isLcd: true, lines: lines.map(([t2, hot]) => ({ t: t2, c: hot ? '#F4A37C' : '#C9F07C' })) });
+    const act = (id, text, doneText, primary) => ({ text: done[id] ? doneText : text, ...keyc(primary, !!done[id]), click: () => this.setState({ done: { ...done, [id]: true } }) });
+    const CORNER_ACTS = ['Show desktop', 'Lock', 'Search', 'Palette', 'Task View', 'Off'];
+    const ZOOMS = {
+      cal: () => ({
+        title: 'Calendar', sub: `EXAM IN ${hm(examLeft / 60).toUpperCase()}`, cols: '1fr 1fr',
+        actions: [act('pasteLink', 'Paste calendar link', 'Link added ✓', true), act('google', 'Connect Google', 'Connected ✓')],
+        sections: [
+          rows('LINKED CALENDARS', [keyRow('rmCollege', 'College timetable', 'Google · synced 2 min ago', 'Remove', 'Removed'), keyRow('rmPersonal', 'Personal', 'Outlook · synced 6 min ago', 'Remove', 'Removed'), keyRow('rmHoliday', 'Holidays in India', 'ICS link · synced today', 'Remove', 'Removed')]),
+          rows('ALERTS', [tog('meet', 'Meeting reminders', 'A heads-up before events, with Join for calls.', true), tog('notif', 'Notifications in the island', 'Held while you are busy.', true), tog('duck', 'Lower music while mic is on', 'Music fades while you talk.', true)]),
+          rows('REMIND ME', [{ isKey: true, name: 'How early', note: 'The heads-up appears this long before.', text: `${vals.lead} min ↻`, ...keyc(true, false), click: () => set('lead', vals.lead === 5 ? 10 : vals.lead === 10 ? 15 : vals.lead === 15 ? 30 : 5) }]),
+          lcd('QUICK ADD', [['WIN + SPACE → “add lunch tomorrow 1pm”'], ['WIN + SPACE → “add DAA viva fri 10am”'], ['MEETING MODE: MUTE PILL WHILE MIC IS LIVE', true]]),
+        ],
+      }),
+      snip: () => ({
+        title: 'Snippets', sub: `${snips.length} SNIPPETS · USED 14× TODAY`, cols: '1.6fr 1fr', actions: [],
+        sections: [
+          { title: 'YOUR SNIPPETS', isSnips: true,
+            snips: snips.map(([code, text], i) => ({ code, text, idc: `snc-${i}`, idt: `snt-${i}`,
+              setCode: (e) => this.setState({ snips: snips.map((s, j) => (j === i ? [e.target.value, s[1]] : s)) }),
+              setText: (e) => this.setState({ snips: snips.map((s, j) => (j === i ? [s[0], e.target.value] : s)) }),
+              del: () => this.setState({ snips: snips.filter((_, j) => j !== i) }) })),
+            add: () => this.setState({ snips: [...snips, [';new', '']] }) },
+          rows('HOW THEY WORK', [tog('on', 'Snippets', 'Type a code anywhere and it expands.', true), tog('pw', 'Skip password fields', 'Never expands inside passwords.', true), tog('sound', 'Click when expanded', 'A tiny tick confirms it.', false)]),
+        ],
+      }),
+      corners: () => ({
+        title: 'Hot corners', sub: 'TAP A CORNER TO CHANGE IT', cols: '2fr 1fr', actions: [],
+        sections: [
+          { title: 'YOUR SCREEN', isCorners: true, corners: [['tl', '14px', '14px'], ['tr', '276px', '14px'], ['bl', '14px', '182px'], ['br', '276px', '182px']].map(([cid, x, y]) => {
+            const a = CORNER_ACTS[cornerAct[cid]];
+            const on = a !== 'Off';
+            return { x, y, text: a, led: on ? ORANGE : '#BDBCB5', glow: on ? `0 0 6px ${ORANGE}` : 'none', ...keyc(false, !on), click: () => this.setState({ cornerAct: { ...cornerAct, [cid]: (cornerAct[cid] + 1) % CORNER_ACTS.length } }) };
+          }) },
+          rows('BEHAVIOUR', [tog('on', 'Hot corners', 'Rest the pointer in a corner to act.', true), tog('fs', 'Not in fullscreen', 'Games and videos are left alone.', true), { isKey: true, name: 'Delay', note: 'How long to rest before it fires.', text: '300 ms ↻', ...keyc(false, false), click: () => {} }]),
+        ],
+      }),
+      guard: () => ({
+        title: 'App guard', sub: closed.chrome ? 'ALL QUIET' : '2 APPS FLAGGED', cols: '1fr 1fr 1fr', actions: [],
+        sections: [
+          rows('FLAGGED NOW', [{ ...keyRow('gzChrome', 'Chrome · 12 tabs', '2.1 GB · 18% CPU', 'Close', 'Closed', true) }, keyRow('gzTeams', 'Teams', 'Background · 820 MB', 'Close', 'Closed')]),
+          rows('IGNORED', [keyRow('unSteam', 'Steam', 'Ignored since Oct', 'Unignore', 'Watching'), keyRow('unOneNote', 'OneNote', 'Ignored since Sep', 'Unignore', 'Watching')]),
+          rows('RULES', [tog('on', 'App guard', 'Warns when an unused app hogs CPU or RAM.', true), { isKey: true, name: 'Flag above', note: 'Memory an idle app may use.', text: `${vals.guardAt || 2} GB ↻`, ...keyc(true, false), click: () => set('guardAt', (vals.guardAt || 2) === 1 ? 2 : (vals.guardAt || 2) === 2 ? 4 : 1) }]),
+        ],
+      }),
+      tune: () => ({
+        title: 'Tune-up', sub: '21 TWEAKS · EVERY ONE CAN BE UNDONE', cols: '1fr 1fr', actions: [act('cleanse', 'Recommended cleanse', 'Cleansed ✓', true), act('restore', 'Restore defaults', 'Restored'), act('explorer', 'Restart Explorer', 'Restarted'), act('adminAll', 'Apply all admin tweaks', 'Applied ✓')],
+        sections: [
+          rows('ADS & SUGGESTIONS', [['start', 'Start menu suggestions', 'Recommended apps and promotions.'], ['lock', 'Lock screen tips', 'Fun facts and ads.'], ['tips', 'Tips notifications', 'Nudges to try features.'], ['setup', '“Finish setting up”', 'The nag after updates.'], ['settings', 'Suggestions in Settings', 'Offers inside Settings.'], ['installs', 'Automatic app installs', 'Quietly installed promoted apps.'], ['explorerads', 'File Explorer ads', 'OneDrive promotions.'], ['adid', 'Advertising ID', 'Apps target ads with it.'], ['tailored', 'Tailored experiences', 'Offers from diagnostic data.'], ['highlights', 'Search highlights', 'Trending searches in Start.']].map(([k, n, note]) => tog(k, `Hide ${n.charAt(0).toLowerCase()}${n.slice(1)}`, note, true))),
+          rows('SNAPPINESS', [['keys', 'Fastest key repeat', 'Held keys repeat sooner.'], ['menus', 'Faster menus', 'Submenus open after 100 ms.'], ['startdelay', 'No startup delay', 'Startup apps launch right away.'], ['ext', 'Show file extensions', '.exe, .pdf and friends.'], ['hidden', 'Show hidden files', 'In File Explorer.'], ['bg', 'Stop background apps', 'May silence WhatsApp and Phone Link.']].map(([k, n, note], i) => tog(k, n, note, i < 4))),
+          rows('NEEDS ADMIN', [['web', 'Hide web results in search', 'Only your apps, files and settings.'], ['widgets', 'Turn off Widgets', 'Removes the news board.'], ['edge', 'Quiet Microsoft Edge', 'No first-run wizard or promo tabs.'], ['telemetry', 'Required diagnostics only', 'Microsoft gets only what Windows needs.'], ['activity', 'Turn off activity history', 'Windows stops recording what you do.']].map(([k, n, note], i) => tog(k, n, note, i === 1))),
+          rows('STARTUP APPS', [['spotify', 'Spotify', 'High impact'], ['discord', 'Discord', 'Medium impact'], ['onedrive', 'OneDrive', 'High impact'], ['teams', 'Teams', 'High impact'], ['steam', 'Steam', 'Medium impact']].map(([k, n, note], i) => tog(`su-${k}`, n, note, i === 1 || i === 2))),
+        ],
+      }),
+      claude: () => ({
+        title: 'Claude Code', sub: 'WORKING · NEXUS · 38 PROMPTS TODAY', cols: '1fr 1fr', actions: [],
+        sections: [
+          rows('IN THE ISLAND', [tog('status', 'Claude Code status', 'Progress, and when Claude needs you.', true), tog('pause', 'Pause media when it asks', 'Stops what is playing until you answer.', true), tog('chime', 'Chime', 'A soft sound when it needs you.', true)]),
+          lcd('HOOKS · ~/.claude/settings.json', [['UserPromptSubmit ✓'], ['PreToolUse ✓   Notification ✓'], ['Stop ✓   SubagentStop ✓   SessionEnd ✓'], ['RUNS: LumiBar.exe --claude <event>', true]]),
+        ],
+      }),
+    };
+    const zv = zoom && ZOOMS[zoom] ? ZOOMS[zoom]() : null;
+    const zd = zv ? { ...zv, back: () => this.setState({ zoom: null }), sections: zv.sections.map((s, i) => ({ ...s, delay: `${0.05 + i * 0.06}s` })) } : { actions: [], sections: [], cols: '1fr' };
+
+    const TABS = [['today', 'Today', waiting.length ? `${waiting.length} WAITING` : ''], ['laptop', 'Laptop', ''], ['abilities', 'Abilities', `${onCount} ON`], ['look', 'Look & feel', ''], ['system', 'System', '']];
+    return {
+      clock: `${hour > 12 ? hour - 12 : hour}:${two(Math.floor(t / 60) % 60)} ${hour >= 12 ? 'PM' : 'AM'}`,
+      tabs: TABS.map(([id, name, meta]) => ({ name, meta, bg: tab === id ? 'linear-gradient(180deg,#FFFFFF,#F0EFEA)' : 'transparent', sh: tab === id ? raised : 'none', mc: id === 'today' && waiting.length ? ORANGE : '#77776F', click: () => this.setState({ tab: id, zoom: null }) })),
+      isToday: tab === 'today', isOverview: tab === 'laptop', isAbilities: tab === 'abilities', isLook: tab === 'look', isSystem: tab === 'system',
+      cl, fx, qf, lk, sy, zd, isZoom: !!zv, noZoom: !zv,
+      island: waiting.length ? `${waiting[0][0]} is waiting for you` : 'nexus · Claude working',
+      clockShort: `${hour > 12 ? hour - 12 : hour}:${two(Math.floor(t / 60) % 60)}`,
+      pills: [{ c: done.signin ? GREEN : ORANGE, text: done.signin ? 'ONLINE' : 'SIGN IN' }, { c: GREEN, text: 'BAT 62%' }],
+      needs, needCount: String(openNeeds.length), allClear: openNeeds.length === 0, needColor: openNeeds.length ? ORANGE : GREEN,
+      segs: [['today', 'Today'], ['week', 'Week']].map(([id, name]) => ({ name, bg: range === id ? 'linear-gradient(180deg,#FFFFFF,#F0EFEA)' : 'transparent', sh: range === id ? raised : 'none', click: () => this.setState({ range: id }) })),
+      st, pf,
+      bat: { pct: `${Math.round(62 * ease)}%`, limit: vals.limit, change: (e) => set('limit', Math.max(60, Number(e.target.value))) },
+      next: { opts: tapeOpts('lead', [[5, '5m'], [10, '10m'], [15, '15m'], [30, '30m']]), left: `${Math.floor(examLeft / 3600)}h ${two(Math.floor(examLeft / 60) % 60)}m`, lead: `${vals.lead} min`, cycle: () => set('lead', vals.lead === 5 ? 10 : vals.lead === 10 ? 15 : vals.lead === 15 ? 30 : 5) },
+      conn: [{ c: done.signin ? GREEN : ORANGE, glow: `0 0 6px ${done.signin ? GREEN : ORANGE}`, name: 'Wi-Fi', state: done.signin ? 'CAMPUS-WIFI' : 'SIGN-IN NEEDED' }, { c: GREEN, glow: `0 0 6px ${GREEN}`, name: 'realme Buds', state: '100%' }, { c: '#BDBCB5', glow: 'none', name: 'Phone remote', state: 'OFF' }],
+      abil, onCount, groups,
+      mx: `${mx}px`, my: `${my}px`, lightO: lit ? 1 : 0,
+      move: (e) => { const r = e.currentTarget.getBoundingClientRect(); const s = r.width / 1100; this.setState({ mx: (e.clientX - r.left) / s, my: (e.clientY - r.top) / s, lit: true }); },
+      leave: () => this.setState({ lit: false }),
+    };
+  }
+}
+</script>
+</body>
+</html>

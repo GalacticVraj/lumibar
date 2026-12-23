@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LumiBar Guide</title>
+<style>
+/* One page: a sticky search bar, a section index, then every feature and setting as rows. */
+:root {
+  --bg: #eef2f8; --panel: rgba(255,255,255,.78); --edge: rgba(120,140,175,.24); --fg: #172033; --muted: #5b6680;
+  --accent: #2f6fe0; --accent-soft: rgba(47,111,224,.10); --auto: #1f8a4c; --auto-soft: rgba(31,138,76,.10);
+  --key: #fff; --key-edge: #c7d0e0; --key-shadow: #aeb9cc; --mark: rgba(255,196,0,.35);
+  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --body: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #0b0f19; --panel: rgba(24,31,48,.78); --edge: rgba(138,180,255,.16); --fg: #e8edf7; --muted: #9aa6c0;
+  --accent: #8ab4ff; --accent-soft: rgba(138,180,255,.12); --auto: #5fd394; --auto-soft: rgba(95,211,148,.12);
+  --key: #1c2436; --key-edge: #34405c; --key-shadow: #0a0e18; --mark: rgba(255,196,0,.28); color-scheme: dark } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body);
+  background-image: radial-gradient(60rem 30rem at 0% -10%, rgba(138,180,255,.30), transparent 60%), radial-gradient(50rem 28rem at 100% 0%, rgba(170,130,255,.18), transparent 60%); background-attachment: fixed; }
+.top { position: sticky; top: 0; z-index: 5; backdrop-filter: blur(18px); background: color-mix(in srgb, var(--bg) 70%, transparent); border-bottom: 1px solid var(--edge); }
+.top .in, main { max-width: 1080px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
+.top .in { display: flex; gap: 14px; align-items: center; padding-block: 12px; flex-wrap: wrap; }
+.brand { font: 700 1.15rem var(--display); letter-spacing: -.01em; white-space: nowrap; }
+#q { flex: 1 1 280px; min-width: 0; font: 500 1rem var(--body); color: var(--fg); background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; padding: .7rem 1rem; }
+#q:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#count { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+main { padding-block: 22px 60px; }
+h1 { font: 700 clamp(1.8rem, 4vw, 2.5rem)/1.1 var(--display); margin: 6px 0 6px; letter-spacing: -.02em; }
+.lede { color: var(--muted); margin: 0 0 16px; max-width: 70ch; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
+nav a { font: 600 .85rem var(--body); color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: .38rem .75rem; text-decoration: none; }
+nav a:hover { filter: brightness(1.1); }
+section { background: var(--panel); border: 1px solid var(--edge); border-radius: 20px; padding: 16px 18px 6px; margin-bottom: 14px; scroll-margin-top: 80px; }
+section h2 { font: 650 1.2rem var(--display); margin: 0 0 2px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+section h2 small { font: 400 .85rem var(--body); color: var(--muted); }
+.row { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 14px; padding: 10px 0; border-top: 1px solid var(--edge); }
+.row:first-of-type { border-top: 0; }
+.how { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; }
+.what { min-width: 0; }
+.what b { font-weight: 600; }
+.what p { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+.where { display: block; margin-top: 3px; font-size: .78rem; color: var(--muted); }
+kbd { font: 600 .76rem/1 var(--mono); background: var(--key); color: var(--fg); border: 1px solid var(--key-edge); border-bottom: 3px solid var(--key-shadow); border-radius: 7px; padding: .33rem .45rem .26rem; white-space: nowrap; }
+.say { font: 500 .8rem/1.35 var(--mono); color: var(--accent); background: var(--accent-soft); border-radius: 8px; padding: .3rem .5rem; overflow-wrap: anywhere; }
+.chip { font: 700 .68rem/1 var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--auto); background: var(--auto-soft); border-radius: 8px; padding: .4rem .5rem; }
+.tag { font: 700 .64rem/1 var(--display); letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: .28rem .45rem; margin-left: 6px; vertical-align: 2px; }
+.tag.auto { color: var(--auto); background: var(--auto-soft); }
+.tag.set { color: var(--accent); background: var(--accent-soft); }
+mark { background: var(--mark); color: inherit; border-radius: 3px; }
+.empty { text-align: center; color: var(--muted); padding: 40px 0; }
+#setup .what p { white-space: pre-line; }
+#snippets .what p { white-space: pre-wrap; max-height: 14em; overflow: auto; }
+#mine .row { grid-template-columns: minmax(0, 8rem) minmax(0, 1fr); padding: 6px 0; }
+footer { color: var(--muted); font-size: .85rem; margin-top: 24px; }
+@media (max-width: 600px) { .row { grid-template-columns: 1fr; gap: 6px; } }
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <span class="brand">LumiBar Guide</span>
+  <input id="q" type="search" placeholder="Search everything… mute, screenshot, battery, wallpaper, paste" aria-label="Search the guide" autofocus>
+  <span id="count"></span>
+</div></div>
+<main>
+  <h1>Everything LumiBar does</h1>
+  <p class="lede">Every shortcut, every Win+Space command, every automatic helper and every setting, in one place. Settings live in Win+Space &rarr; "LumiBar settings"; the page for each one is shown under it.</p>
+  <nav id="nav"></nav>
+  <div id="list"></div>
+  <p class="empty" id="none" hidden>Nothing matches. Try another word, like "mic", "copy", "corner" or "battery".</p>
+  <footer>Open this guide any time: Win+Space &rarr; "guide". </footer>
+</main>
+<script>
+/* [section, how, title, description, where-in-settings, kind]  how: "k:Win+Space" keys, "s:text" to type, "a:When…" automatic */
+var S = {
+  setup: "Set up (start here)",
+  calls: "Calls & Google Meet", search: "Search & commands (Win+Space)", screen: "Screen, text & clipboard",
+  windows: "Windows, dock & switching", focus: "Focus & study", calendar: "Calendar", notif: "Notifications",
+  care: "Laptop care & wellbeing", tune: "Windows tune-up", phone: "Phone & presenting", fun: "Fun", system: "System & LumiBar", files: "Where your things are saved"
+};
+var D = [
+ ["setup","s:my name Priya","1. Tell LumiBar your name","Press Win+Space, type my name and your name, press Enter. It is used in the greeting, on your birthday and to notice when someone says your name on a call. Also “my birthday 21 july” and “my greeting Namaste”. “my name none” clears it.","",""],
+ ["setup","a:Calendar","2. Show your calendar","In Google Calendar on the web: Settings → your calendar → Integrate calendar → copy “Secret address in iCal format”. LumiBar offers to add it when you copy it, or use LumiBar settings › Calendar › Paste link. Outlook and iCloud .ics links work too. Keep the link private: anyone who has it can read your calendar.","",""],
+ ["setup","a:Google Meet","3. Create meetings by typing (optional)","Lets “meeting today 5pm with Raj” create the event and its Meet link. It needs your own free Google key, about 5 minutes, once:\n1. Open console.cloud.google.com and create a project.\n2. APIs & Services → Library → Google Calendar API → Enable.\n3. Google Auth Platform (OAuth consent screen) → External → fill in the app name and your email.\n4. Audience → Publish app. If it stays in “Testing”, Google signs you out every 7 days.\n5. Clients → Create client → type Desktop app → Create → Download JSON. Leave the file in Downloads.\n6. Press Win+Space, type meeting tomorrow 5pm test, press Enter and sign in. Google warns that the app is not verified: it is your own, so choose Advanced → Go to it.\nAfter that you can delete the downloaded file. The key is in Windows Credential Manager.","",""],
+ ["setup","s:save wi-fi login","4. Campus, hostel or hotel Wi-Fi with a login page","While connected to that Wi-Fi, press Win+Space, type save wi-fi login and enter your user name and password. LumiBar signs you in each time from then on, and asks before sending the login to a sign-in site it has not seen. Remove it in LumiBar settings › System › Wi-Fi sign-in › Forget.","",""],
+ ["setup","s:change google login","5. Google password by fingerprint (optional)","Press Win+Space, type change google login and enter the email and password. Then Win+Shift+P on Google's sign-in page fills them in after Windows Hello says it is you. It needs Windows Hello (fingerprint, face or PIN) and works for one Google account. It is not a general password manager: keep using your browser's or Bitwarden for other sites.","",""],
+ ["setup","a:WhatsApp","6. WhatsApp in the island (optional)","Turn on LumiBar settings › Calendar › WhatsApp in LumiBar, press Win+Shift+W and scan the QR code: phone → WhatsApp → Linked devices. Uses about 200 MB of memory. This is WhatsApp Web in its own window, not an official WhatsApp app.","",""],
+ ["setup","a:Notifications","7. Let notifications into the island","Windows Settings → Privacy & security → Notifications → let desktop apps access your notifications.","",""],
+ ["setup","a:Touchpad","8. Three-finger swipes","Windows Settings → Bluetooth & devices → Touchpad → Three-finger gestures → Nothing, so Windows and LumiBar don't both react.","",""],
+ ["setup","a:Claude Code","9. Claude Code status (optional)","Shows progress and when Claude needs you. Add the hooks from docs/SETUP.md in LumiBar's GitHub repository to your Claude settings.json.","",""],
+ ["setup","s:customize","10. Make it yours","LumiBar settings › Customize turns whole features (modules) on or off. Type customize in Win+Space to edit your lists: news sources, study words, distracting sites and the lines on the screen-share wallpaper. Save the file and it applies.","",""],
+ ["setup","a:Prefer Windows' own","11. Turn off what you don't want","LumiBar settings › Dock › Hide Windows taskbar, › Productivity › Replace File Explorer, › Multitasking › Replace Alt+Tab. Quit LumiBar (right-click the empty part of the dock) and Windows is as it was.","",""],
+
+ ["calls","k:Right Alt|Right Alt","Private notes / teleprompter","Double-tap Right Alt. A card near the camera that only you see: hidden from screen share and recordings. Buttons: play/pause auto-scroll, speed 0.5×–3×, text size, Paste (clipboard becomes your notes), Edit (type right on the card; Esc to finish). Also Win+Shift+N.","",""],
+ ["calls","k:Shift|Shift","Mute / unmute the mic from anywhere","Double-tap Shift. Also Win+Shift+K, or click the “Mic on” pill in the island.","",""],
+ ["calls","k:Ctrl+Shift+Space","Demo spotlight","Dims the screen except a glowing circle around your cursor, so people watching your share follow you. Clicks still work. Esc turns it off.","",""],
+ ["calls","k:Win+Plus","Zoom in on part of the screen","Windows Magnifier. Win+Esc to stop. Works with the spotlight.","",""],
+ ["calls","s:meeting today 5pm with Raj","Google Calendar meeting with a Meet link","Type in Win+Space, press Enter. Creates the event in Google Calendar, copies the Meet link, and reminds you with Join. Also “call Acme tomorrow 11am for 30 min”, “meet IEEE team fri 6pm”.","",""],
+ ["calls","s:topic Product demo for Acme","Set the share-wallpaper topic","What clients see on your wallpaper when you share. Or click the “Presenting?” pill when a call starts.","",""],
+ ["calls","s:meeting keys","Meeting keys card","A private card listing these call shortcuts. It also appears by itself for 12 seconds when a call starts.","","auto"],
+ ["calls","a:Sharing your screen","Screen-share safe mode","Notifications held, desktop icons hidden, and a wallpaper made for the meeting: marble (client/startup), contour map (MBA/class), network (IEEE/tech), with your topic, name and date. Everything comes back when sharing stops.","Calendar › Advanced › Screen-share safe mode","auto"],
+ ["calls","a:During a call","“Someone said your name” alert","Windows Live Captions listens to the call (on this PC). When someone says your name (set it with “my name …”), the island shows what they asked, with a soft chime.","Calendar › Advanced › Alert when someone says my name","auto"],
+ ["calls","a:During a call","Talk-time meter","After 5 minutes, a nudge if you've talked over 65%. When the call ends: “Call 34 min · You 58% · Them 42%”.","Calendar › Advanced › Talk-time meter","auto"],
+ ["calls","a:Opening Meet","Battery check before calls","Under 30% and not charging: “plug in before the call”.","Calendar › Advanced › Battery check before calls","auto"],
+ ["calls","a:Mic in use","Mic on pill & privacy dot","The island shows which app uses the mic; click to mute. In fullscreen, a red dot in the corner reminds you the mic is live.","Calendar › Advanced › Meeting mode","auto"],
+ ["calls","a:You talk","Music lowers while you talk","Other apps' sound fades while your mic is live, then comes back.","Calendar › Calls › Lower music while mic is on / Music during calls","auto"],
+
+ ["search","k:Win+Space","Open search","Apps, files, folders, math, currency and commands. Ctrl+V pastes (Wispr Flow dictation works), ← → move the cursor, Ctrl+A selects all, ↑ ↓ pick a result, Enter runs it.","",""],
+ ["search","s:>","See every command","Type > alone to list all commands.","",""],
+ ["search","s:add lunch tomorrow 1pm","Quick calendar entry","Also “todo pay rent friday”, “remind me to stretch in 30 min”. Saved in LumiBar's calendar with a reminder.","",""],
+ ["search","s:15% of 80 · sqrt(16)+2","Calculator","Enter copies the answer.","",""],
+ ["search","s:10 usd to inr","Currency conversion","Live rates.","",""],
+ ["search","s:quit chrome · force quit x","Close apps","“force quit” ends a frozen app (asks twice).","",""],
+ ["search","s:business news","Business news card","All three headlines in full with summaries; tap a story to read it.","",""],
+ ["search","s:guide","This guide","Opens this page.","",""],
+ ["search","s:lock · sleep · restart · shut down · sign out","Power commands","Restart / shut down / sign out ask for a second Enter.","",""],
+ ["search","s:dark mode · light mode","Switch Windows theme","","",""],
+ ["search","s:open downloads · open documents","Open folders","Also “open desktop folder”, “empty recycle bin”, “show desktop”.","",""],
+ ["search","s:wifi · bluetooth · sound · display · battery","Windows settings pages","Also notifications, installed apps, default apps, storage, Windows Update, privacy, personalization, night light.","",""],
+
+ ["screen","k:Print Screen","Screenshot in one press","One press, one selection. The popup's clock button deletes it after a while.","Productivity › Screenshots",""],
+ ["screen","k:Win+Shift+T","Copy text from the screen","Drag over any area (PDF, slide, video, photo); its text lands on your clipboard.","",""],
+ ["screen","k:Win+Shift+V","Clipboard history","Your last 30 copies, with pins. Plain Win+V stays Windows'.","",""],
+ ["screen","a:Select text","Selection pill","Search, Define, Copy, or send to phone, over any selected text.","Productivity › Typing › Selection actions / Selection buttons","auto"],
+ ["screen","s:;mail","Text snippets","Type a short code and it becomes your full text. Never in password fields. Edit: Win+Space → “text snippets”.","Productivity › Typing › Text snippets",""],
+
+ ["windows","k:Alt+Tab","Switcher with live previews","W while switching closes the selected window.","Multitasking › Replace Alt+Tab",""],
+ ["windows","k:Win+Tab","Task View","Every window at a glance.","Multitasking › Replace Task View",""],
+ ["windows","k:Win+1 … 9","Open the n-th dock app","","",""],
+ ["windows","k:Win+Alt+← → ↑ ↓","Snap the active window","Left half, right half, maximize, centre. Or Shift-drag a window.","",""],
+ ["windows","k:Space","Peek","Hold Space over a dock preview to see that window; let go to put it back.","",""],
+ ["windows","a:Three-finger swipe","Touchpad gestures","Swipe to switch apps (when Windows' own three-finger swipes are off).","Multitasking › Three-finger gestures","auto"],
+ ["windows","a:Screen corners","Hot corners","Rest the pointer in a corner: top-left Task View, top-right desktop, bottom-left Focus. Off during fullscreen.","Multitasking › Hot corners / Corner actions / Corner wait",""],
+ ["windows","a:Opening and closing","Window animations","Closing turns windows to dust; opening zooms them out of the dock.","Multitasking › Window animations","auto"],
+ ["windows","a:Always","The dock","Replaces the Windows taskbar; magnifies under the pointer.","Dock › Hide Windows taskbar / Reserve screen space / Icon size / Magnification / Spacing",""],
+
+ ["focus","s:focus 25 · 35 · 50","Focus session","Notifications held until it ends.","",""],
+ ["focus","a:Study tab open 2 min","Focus offer","The island offers a Focus session.","Productivity › Focus › Offer Focus when studying","auto"],
+ ["focus","a:Claude Code working","Claude Code status","The island shows progress, and chimes (and pauses media) when Claude needs you.","Productivity › Claude Code",""],
+
+ ["calendar","a:Before events","Meeting reminders with Join","A heads-up before events (5/10/15 min), with Join for Meet/Zoom/Teams links.","Calendar › Alerts › Meeting reminders / Remind me","auto"],
+ ["calendar","a:Calendar link","Connected calendars","Your Google calendar's secret iCal link feeds the reminders and the calendar card.","Calendar › Calendars",""],
+ ["calendar","a:7 AM","Morning business brief","Once a day, three business headlines walk through the island; click one for the full news card.","Calendar › Alerts › Morning business brief","auto"],
+
+ ["notif","a:App notifications","Notifications in the island","Messages from apps and sites appear in the island with their logo, and wait while you're busy (calls, games, focus, sharing).","Calendar › Alerts › Notifications in the island / Hold notifications","auto"],
+
+ ["care","s:heavy apps","What's slowing the PC","Apps eating CPU or memory, with Close.","",""],
+ ["care","s:clean up","Free space and memory","Temp files, caches and idle memory.","System › General › Low space alerts",""],
+ ["care","a:Running hot","Heat glow","The island warms to amber, then red, and names what's heating the laptop.","System › General › Heat glow","auto"],
+ ["care","a:Charging","Battery health guard","An unplug reminder at 80% (or your chosen limit).","Wellbeing › Battery & apps › Battery health guard / Unplug at","auto"],
+ ["care","a:Idle app hogging","Background app guard","Warns when an unused app hogs CPU or RAM.","Wellbeing › Battery & apps › Background app guard / Warn above / Ignored apps","auto"],
+ ["care","a:Screen time","Eye-care breaks","Every 20 minutes, a calm card asks you to look away (optionally grey screen).","Wellbeing › Breaks","auto"],
+ ["care","a:Late night","Wind down","The screen stays grey from bedtime until 5 AM (off by default; skip any night).","Wellbeing › Wind down at night / Bedtime",""],
+ ["care","a:Up for days","Restart reminder","One calm nudge when the PC has been up a while.","Wellbeing › Restart reminder / Remind after","auto"],
+
+ ["tune","a:One click","Recommended cleanse","Strips ads, suggestions and slow menus from Windows. Every change can be put back exactly.","Tune-up › Cleanse",""],
+ ["tune","a:Each tweak","Ads & suggestions","Start menu suggestions, lock-screen tips, tips pop-ups, “Finish setting up”, Settings suggestions, auto app installs, File Explorer ads, advertising ID, tailored experiences, search highlights.","Tune-up › Ads & suggestions",""],
+ ["tune","a:Each tweak","Snappiness","Fastest key repeat, faster menus, no startup delay, file extensions, hidden files, weekly junk clean-up, stop background apps.","Tune-up › Snappiness",""],
+ ["tune","a:Each tweak","Startup apps & admin tweaks","Startup app switches; hide web results in search, turn off Widgets, quiet Edge, minimal diagnostics, no activity history.","Tune-up › Startup apps / Needs admin",""],
+
+ ["phone","s:presenter remote","Phone as PowerPoint clicker","Next/Back, notes, slide thumbnails, black screen and a laser pointer.","",""],
+ ["phone","s:send to phone · receive from phone","Move files over Wi-Fi","No cable, no app: scan the QR code.","",""],
+ ["phone","s:phone remote","Phone as trackpad and keyboard","Control the laptop from across the room.","",""],
+
+ ["fun","s:party · snow · rain · matrix · melt","Magic words","Type the word in any app, then Space or Enter, for a screen effect.","Fun › Magic words",""],
+ ["fun","s:blackhole · gravity","Wilder effects","Gravity drops desktop icons into a pile; shake the mouse to tidy.","Fun › Try a word",""],
+ ["fun","s:lumitrap · lumicrash","Pranks for friends","A dodging close button for 10 minutes; a fake crash screen that melts away.","Fun › Show friends",""],
+ ["fun","a:Sign-in","Greeting & wake-up moments","A glass card with your name, the date and a quote at sign-in.","Fun › Startup and wake-up","auto"],
+ ["fun","a:Special days","Birthday & exam days","Balloons on your birthday, good luck on exam days in your calendar.","Fun › Special days","auto"],
+
+ ["system","a:Look","Theme, accent, glass","Presets, accent color, blur, transparency, corners, shadows, animation speed.","Appearance",""],
+ ["system","a:Campus Wi-Fi","Wi-Fi sign-in","Signs in to a saved campus Wi-Fi by itself; the browser opens only if that fails.","System › General › Wi-Fi sign-in","auto"],
+ ["system","a:Joining Wi-Fi","Wi-Fi places","A remembered Wi-Fi puts back its power mode, volume and Quiet.","System › Wi-Fi places","auto"],
+ ["system","a:Right-click Wi-Fi","This Wi-Fi's settings","Its power mode, put back each time you join, and whether it signs in by itself.","",""],
+ ["system","a:Click a tile","Each has its own panel","In the bell panel: Wi-Fi, Bluetooth (connect your earbuds, play sound there, add a device, send a file), sound and microphone, camera. Right-click for quick options.","",""],
+ ["system","k:Win+Shift+P","Google login","Touch the fingerprint reader and it fills in the saved email and password on Google's sign-in page. Anywhere else it opens Gmail first. “change google login” in search replaces the saved one.","",""],
+ ["system","s:lumibar settings","Settings","Every option on this page.","",""],
+ ["system","a:Sign-in","Start with Windows / Restart / Quit","Quit brings back the normal taskbar.","System › General / LumiBar",""],
+
+ ["files","a:notes.txt","Your private notes","%APPDATA%\\LumiBar\\notes.txt (speed and size in notes-prefs.json).","",""],
+ ["files","a:share-base*.jpg","Share wallpapers","Built in. To use your own, save a picture as %APPDATA%\\LumiBar\\share-base.jpg (client meetings), share-base-map.jpg (classes) or share-base-network.jpg (tech).","",""],
+ ["files","a:Credential Manager","Google sign-in","Saved safely in Windows Credential Manager as LumiBar/google/… (never in a file).","",""],
+ ["files","a:settings.json","LumiBar settings & calendar","%APPDATA%\\LumiBar\\settings.json, events.json (your LumiBar calendar).","",""]
+];
+
+/* Filled in by LumiBar when the guide opens: your snippets and your current settings. */
+var SNIP = /*SNIPPETS*/[];
+var MINE = /*SETTINGS*/{};
+S.snippets = "Your snippets & prompts (type the code anywhere; edit them in Win+Space → text snippets)";
+S.mine = "Your settings right now";
+SNIP.forEach(function (s) {
+  var t = String(s.text || '').trim(), first = t.split(/\r?\n/)[0].trim(), long = t !== first || first.length > 90;
+  D.push(["snippets", "s:" + s.trigger, (first.length > 90 ? first.slice(0, 90) + '…' : first) || s.trigger, long ? (t.length > 1200 ? t.slice(0, 1200) + '…' : t) : "", "", ""]);
+});
+Object.keys(MINE).forEach(function (k) {
+  var v = MINE[k];
+  if (v === null || typeof v === 'object' || v === '') return;
+  var shown = v === true ? 'On' : v === false ? 'Off' : String(v);
+  D.push(["mine", "a:" + shown, k.replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); }), "", "", ""]);
+});
+var ORDER = ["setup", "calls", "snippets", "search", "screen", "windows", "focus", "calendar", "notif", "care", "tune", "phone", "fun", "system", "mine", "files"];
+
+var list = document.getElementById('list'), nav = document.getElementById('nav'), q = document.getElementById('q');
+function esc(t) { return t.replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function how(h) {
+  var kind = h.slice(0, 2), v = h.slice(2);
+  if (kind === 'k:') return v.split('|').map(function (combo) { return combo.split('+').map(function (k) { return '<kbd>' + esc(k) + '</kbd>'; }).join('<span style="color:var(--muted)">+</span>'); }).join(' ');
+  if (kind === 's:') return '<span class="say">' + esc(v) + '</span>';
+  return '<span class="chip">' + esc(v) + '</span>';
+}
+ORDER.forEach(function (key) {
+  var rows = D.filter(function (d) { return d[0] === key; });
+  if (!rows.length) return;
+  var sec = document.createElement('section');
+  sec.id = key;
+  sec.innerHTML = '<h2>' + esc(S[key]) + ' <small>' + rows.length + '</small></h2>' + rows.map(function (d) {
+    var tag = d[5] === 'auto' ? '<span class="tag auto">Automatic</span>' : '';
+    var where = d[4] ? '<span class="where"><span class="tag set" style="margin:0 6px 0 0">Setting</span>' + esc(d[4]) + '</span>' : '';
+    return '<div class="row" data-text="' + esc((S[key] + ' ' + d.slice(1).join(' ')).toLowerCase()) + '"><div class="how">' + how(d[1]) + '</div><div class="what"><b>' + esc(d[2]) + '</b>' + tag + (d[3] ? '<p>' + esc(d[3]) + '</p>' : '') + where + '</div></div>';
+  }).join('');
+  list.appendChild(sec);
+  var a = document.createElement('a');
+  a.href = '#' + key;
+  a.textContent = S[key];
+  nav.appendChild(a);
+});
+function apply() {
+  var t = q.value.trim().toLowerCase(), words = t.split(/\s+/).filter(Boolean), total = 0;
+  document.querySelectorAll('section').forEach(function (sec) {
+    var n = 0;
+    sec.querySelectorAll('.row').forEach(function (r) {
+      var hit = words.every(function (w) { return r.dataset.text.indexOf(w) >= 0; });
+      r.hidden = !hit;
+      if (hit) n++;
+    });
+    sec.hidden = n === 0;
+    total += n;
+  });
+  nav.hidden = words.length > 0;
+  document.getElementById('none').hidden = total > 0;
+  document.getElementById('count').textContent = words.length ? total + ' found' : D.length + ' entries';
+}
+q.addEventListener('input', apply);
+apply();
+</script>
+</body>
+</html>

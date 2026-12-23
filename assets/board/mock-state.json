@@ -1,0 +1,407 @@
+{
+  "version": "1.0.0",
+  "now": 1763544960,
+  "settings": {
+    "preset": "Vision Glass",
+    "blur": 1.0,
+    "transparency": 0.55,
+    "radius": 26.0,
+    "icon_size": 48.0,
+    "magnification": 1.7,
+    "animation_speed": 1.0,
+    "shadows": 0.65,
+    "accent": "#8AB4FF",
+    "spacing": 8.0,
+    "hide_taskbar": true,
+    "reserve_space": false,
+    "replace_alt_tab": true,
+    "replace_task_view": true,
+    "gestures": true,
+    "window_animations": true,
+    "start_with_windows": true,
+    "first_run_done": true,
+    "hot_corners": true,
+    "corners": [
+      "task_view",
+      "desktop",
+      "focus",
+      "none"
+    ],
+    "drain_guard": true,
+    "eye_breaks": true,
+    "battery_guard": true,
+    "auto_duck": true,
+    "snippets": true,
+    "selection_actions": true,
+    "mirror_notifications": true,
+    "meeting_reminders": true,
+    "reminder_minutes": 10,
+    "calendars": [
+      {
+        "index": 0,
+        "label": "College timetable",
+        "kind": "google",
+        "status": "synced 2 min ago"
+      },
+      {
+        "index": 1,
+        "label": "Holidays in India",
+        "kind": "ics",
+        "status": "synced today"
+      }
+    ],
+    "cleanup_alerts": true,
+    "claude_status": true,
+    "claude_pause_media": true,
+    "eye_interval_min": 20,
+    "eye_break_secs": 20,
+    "eye_gray": true,
+    "battery_limit": 80,
+    "duck_level": 30,
+    "claude_ask": "pause",
+    "notify_hold": "busy",
+    "quiet": false,
+    "corners_delay_ms": 300,
+    "corners_skip_fullscreen": true,
+    "guard_threshold_gb": 2.0,
+    "selection_mode": "all"
+  },
+  "presets": [
+    "Vision Glass",
+    "Apple Frost",
+    "Fluent Pro",
+    "Pure Dark",
+    "Pure Light"
+  ],
+  "battery": {
+    "pct": 62,
+    "charging": false,
+    "secs_left": 11400,
+    "health_pct": null
+  },
+  "wifi": {
+    "on": true,
+    "ssid": "CAMPUS-WIFI",
+    "online": false,
+    "portal": true,
+    "saved_signin": true,
+    "ping_ms": null,
+    "bars": 4
+  },
+  "bluetooth": {
+    "on": true
+  },
+  "buds": [
+    {
+      "name": "realme Buds T310",
+      "pct": 100
+    }
+  ],
+  "memory": {
+    "load": 0.77,
+    "used_gb": 12.3,
+    "total_gb": 16.0
+  },
+  "cpu": {
+    "load": 0.34
+  },
+  "disk": {
+    "free_gb": 9.0,
+    "total_gb": 256.0,
+    "junk_gb": 1.2
+  },
+  "claude": {
+    "sessions": [
+      {
+        "project": "nexus",
+        "dir": "C:\\Projects\\nexus",
+        "state": "working",
+        "since": 1763544240,
+        "detail": "Editing src/plugins/board/api.rs",
+        "task": "Make the dashboard better: connections, screen time, focus with a dial and levers"
+      },
+      {
+        "project": "Acme",
+        "dir": "C:\\Projects\\Acme",
+        "state": "waiting",
+        "since": 1763544840,
+        "detail": "Postgres or SQLite for the cache?",
+        "task": "Should the cache use Postgres or SQLite?"
+      },
+      {
+        "project": "Lantern",
+        "dir": "C:\\Projects\\Lantern",
+        "state": "idle",
+        "since": 1763541360,
+        "detail": "Fixed the audio sync drift",
+        "task": "Fix the audio sync drift"
+      }
+    ],
+    "today_secs": 15000,
+    "prompts_today": 38,
+    "recent_projects": [
+      {
+        "name": "nexus",
+        "dir": "C:\\Projects\\nexus"
+      },
+      {
+        "name": "Acme",
+        "dir": "C:\\Projects\\Acme"
+      },
+      {
+        "name": "Lantern",
+        "dir": "C:\\Projects\\Lantern"
+      }
+    ]
+  },
+  "calendar": {
+    "events": [
+      {
+        "title": "CN Exam",
+        "start": 1763548200,
+        "end": 1763551800,
+        "location": "Room 204",
+        "link": ""
+      },
+      {
+        "title": "Club meeting",
+        "start": 1763557200,
+        "end": 1763560800,
+        "location": "",
+        "link": "https://meet.google.com/abc-defg-hij"
+      }
+    ]
+  },
+  "screentime": {
+    "total_ms": 22800000,
+    "yesterday_ms": 25200000,
+    "top": [
+      {
+        "app": "Terminal",
+        "ms": 11100000
+      },
+      {
+        "app": "Chrome",
+        "ms": 6000000
+      },
+      {
+        "app": "Code",
+        "ms": 3480000
+      }
+    ],
+    "hours": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1200000,
+      2700000,
+      3300000,
+      3000000,
+      2400000,
+      3500000,
+      1800000,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "heavy": [
+    {
+      "name": "chrome",
+      "label": "Chrome",
+      "mem_mb": 2150,
+      "cpu_pct": 18
+    },
+    {
+      "name": "ms-teams",
+      "label": "Teams",
+      "mem_mb": 820,
+      "cpu_pct": 2
+    }
+  ],
+  "ignored_apps": [
+    "steam"
+  ],
+  "notifications": {
+    "today": 23,
+    "held": 1,
+    "by_app": [
+      {
+        "app": "WhatsApp",
+        "count": 12
+      },
+      {
+        "app": "Gmail",
+        "count": 6
+      },
+      {
+        "app": "Teams",
+        "count": 5
+      }
+    ]
+  },
+  "focus": {
+    "running": false,
+    "left_secs": 0,
+    "default_min": 25,
+    "sessions_today": 2
+  },
+  "snippets": [
+    {
+      "code": ";sig",
+      "text": "Regards, and your name"
+    },
+    {
+      "code": ";addr",
+      "text": "Hostel B-204, campus"
+    },
+    {
+      "code": ";ty",
+      "text": "Thank you so much!"
+    }
+  ],
+  "corners": [
+    "Task View",
+    "Show desktop",
+    "Search",
+    "Off"
+  ],
+  "corner_actions": [
+    "Show desktop",
+    "Lock",
+    "Search",
+    "Palette",
+    "Task View",
+    "Off"
+  ],
+  "tune": {
+    "tweaks": [
+      {
+        "id": "start_suggestions",
+        "name": "Hide Start menu suggestions",
+        "note": "",
+        "group": "ads",
+        "applied": true
+      },
+      {
+        "id": "lock_tips",
+        "name": "Hide lock screen tips",
+        "note": "",
+        "group": "ads",
+        "applied": true
+      },
+      {
+        "id": "tips",
+        "name": "Hide tips notifications",
+        "note": "",
+        "group": "ads",
+        "applied": true
+      },
+      {
+        "id": "finish_setup",
+        "name": "Hide “Finish setting up”",
+        "note": "",
+        "group": "ads",
+        "applied": false
+      },
+      {
+        "id": "silent_installs",
+        "name": "Stop automatic app installs",
+        "note": "",
+        "group": "ads",
+        "applied": true
+      },
+      {
+        "id": "ad_id",
+        "name": "Turn off advertising ID",
+        "note": "",
+        "group": "ads",
+        "applied": true
+      },
+      {
+        "id": "key_repeat",
+        "name": "Fastest key repeat",
+        "note": "",
+        "group": "snappy",
+        "applied": true
+      },
+      {
+        "id": "menu_delay",
+        "name": "Faster menus",
+        "note": "",
+        "group": "snappy",
+        "applied": true
+      },
+      {
+        "id": "file_ext",
+        "name": "Show file extensions",
+        "note": "Applies after Explorer restarts.",
+        "group": "snappy",
+        "applied": true
+      },
+      {
+        "id": "background_apps",
+        "name": "Stop background apps",
+        "note": "May silence WhatsApp and Phone Link.",
+        "group": "snappy",
+        "applied": false
+      },
+      {
+        "id": "widgets",
+        "name": "Turn off Widgets",
+        "note": "Needs admin.",
+        "group": "admin",
+        "applied": true
+      },
+      {
+        "id": "telemetry",
+        "name": "Required diagnostics only",
+        "note": "Needs admin.",
+        "group": "admin",
+        "applied": false
+      }
+    ],
+    "startup": [
+      {
+        "id": "Spotify",
+        "name": "Spotify",
+        "enabled": false,
+        "impact": "high"
+      },
+      {
+        "id": "Discord",
+        "name": "Discord",
+        "enabled": true,
+        "impact": "medium"
+      },
+      {
+        "id": "OneDrive",
+        "name": "OneDrive",
+        "enabled": true,
+        "impact": "high"
+      },
+      {
+        "id": "Steam",
+        "name": "Steam",
+        "enabled": false,
+        "impact": "unknown"
+      }
+    ],
+    "cleansed": 9
+  },
+  "lumibar": {
+    "uptime_secs": 273600,
+    "hooks_connected": true
+  }
+}

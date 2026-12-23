@@ -1,0 +1,136 @@
+[package]
+name = "lumibar"
+version = "1.1.0"
+edition = "2021"
+description = "LumiBar - a frosted-glass dock, dynamic island and shell layer for Windows."
+license = "MIT"
+repository = "https://github.com/GalacticVraj/lumibar"
+
+[[bin]]
+name = "LumiBar"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+qrcode = { version = "0.14", default-features = false }
+windows-core = "0.58"
+# WebView2 COM bindings for the Settings board (board/host.rs). The board calls the runtime's
+# EmbeddedBrowserWebView.dll directly, so no WebView2Loader.dll ships or is imported.
+webview2-com = "0.33"
+
+[dependencies.windows]
+version = "0.58"
+features = [
+  # WinRT
+  "Foundation",
+  "Foundation_Collections",
+  "Foundation_Numerics",
+  "UI",
+  "UI_Composition",
+  "UI_Composition_Desktop",
+  "UI_ViewManagement",
+  "System",
+  "System_Power",
+  "Graphics",
+  "Graphics_DirectX",
+  "Graphics_Effects",
+  "Media_Control",
+  "Media_Ocr",
+  "Graphics_Imaging",
+  "Globalization",
+  "Storage",
+  "Storage_Streams",
+  "Devices_Power",
+  "Devices_Radios",
+  "Devices_Enumeration",
+  "Devices_Bluetooth",
+  "Devices_Bluetooth_Rfcomm",
+  "Networking_Connectivity",
+  "Devices_WiFi",
+  "Security_Credentials",
+  "Security_Credentials_UI",
+  "Security_Cryptography_Certificates",
+  "ApplicationModel",
+  "ApplicationModel_Appointments",
+  "Web",
+  "Web_Http",
+  "Web_Http_Filters",
+  "Web_Http_Headers",
+  "ApplicationModel",
+  "UI_Notifications",
+  "UI_Notifications_Management",
+  # Win32
+  "Win32_Foundation",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_NetworkManagement_Ndis",
+  "Win32_Networking_WinSock",
+  "Win32_UI_Magnification",
+  "Win32_Security",
+  "Win32_Security_Credentials",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Ole",
+  "Win32_System_Variant",
+  "Win32_System_WinRT",
+  "Win32_System_WinRT_Composition",
+  "Win32_System_WinRT_Graphics_Direct2D",
+  "Win32_System_Threading",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_ProcessStatus",
+  "Win32_System_StationsAndDesktops",
+  "Win32_Devices_DeviceAndDriverInstallation",
+  "Win32_Devices_Properties",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Performance",
+  "Win32_System_Registry",
+  "Win32_System_DataExchange",
+  "Win32_System_Memory",
+  "Win32_System_Power",
+  "Win32_System_RemoteDesktop",
+  "Win32_System_SystemInformation",
+  "Win32_System_SystemServices",
+  "Win32_System_Time",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_System_IO",
+  "Win32_Storage_FileSystem",
+  "Win32_Storage_Xps",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_Shell_PropertiesSystem",
+  "Win32_UI_Accessibility",
+  "Win32_UI_Controls",
+  "Win32_Graphics_Gdi",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Direct2D",
+  "Win32_Graphics_Direct2D_Common",
+  "Win32_Graphics_DirectWrite",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D11",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Imaging",
+  "Win32_Graphics_DirectComposition",
+  "Win32_Devices_HumanInterfaceDevice",
+  "Win32_Media_Audio",
+  "Win32_Media_Audio_Endpoints",
+  "Win32_Media_KernelStreaming",
+  "implement",
+]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "unwind"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2

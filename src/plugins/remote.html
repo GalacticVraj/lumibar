@@ -1,0 +1,201 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes"><title>Phone remote · LumiBar</title>
+<style>
+:root{color-scheme:dark;--bg:#000;--card:#101216;--card2:#1b1e25;--line:rgba(255,255,255,.07);--tx:#f5f7fa;--sub:#8b92a3;--dim:#5c6273;--acc:#5b7cff;--amber:#ffb020;--red:#ff453a;--green:#30d158;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;background:var(--bg);overscroll-behavior:none;overflow:hidden}
+body{position:fixed;inset:0;touch-action:manipulation;font:15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;color:var(--tx);-webkit-font-smoothing:antialiased}
+button,a{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-decoration:none;touch-action:manipulation}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.press{transition:transform .15s var(--ease),filter .15s,background .2s,color .2s}.press:active{transform:scale(.95);filter:brightness(1.2)}
+[hidden]{display:none!important}
+#app{height:100%;display:grid;gap:10px;padding:calc(var(--st) + 10px) calc(var(--sr) + 12px) calc(var(--sb) + 10px) calc(var(--sl) + 12px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top" "stage" "side"}
+#top{grid-area:top;display:flex;align-items:center;gap:8px}
+.pill{height:34px;padding:0 12px;border-radius:999px;background:var(--card2);display:flex;align-items:center;gap:6px;font-size:13px;font-weight:650;color:#c4cad6}
+.pill svg{width:16px;height:16px}
+#conn{flex:1;display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--sub);font-weight:600;font-variant-numeric:tabular-nums;min-width:0;white-space:nowrap}
+#conn span{overflow:hidden;text-overflow:ellipsis}
+#conn i{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none;transition:background .3s}
+#conn.good i{background:var(--green);box-shadow:0 0 0 3px rgba(48,209,88,.18)}#conn.ok i{background:var(--amber)}#conn.bad i{background:var(--red);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.3}}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;flex:none}
+.seg button{height:28px;padding:0 10px;border-radius:9px;font-size:12.5px;font-weight:650;color:var(--sub);display:flex;align-items:center;justify-content:center;gap:6px}
+.seg button.on{background:var(--card2);color:var(--tx);box-shadow:0 1px 6px rgba(0,0,0,.6)}
+#stage{grid-area:stage;position:relative;min-height:0;border-radius:16px;background:#07080b;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;touch-action:none}
+#cam{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform-origin:0 0;will-change:transform}
+#scr{max-width:100%;max-height:100%;display:block;pointer-events:none}
+#hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:12px;color:var(--dim);font-weight:600;pointer-events:none;transition:opacity .4s}
+#over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(0,0,0,.72);font-weight:650;text-align:center;padding:24px;transition:opacity .25s}
+#over small{color:var(--sub);font-weight:500;font-size:13px;max-width:280px}
+.spin{width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:#fff;animation:sp 0.9s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+#fit{position:absolute;right:10px;top:10px;height:32px;padding:0 12px;border-radius:999px;background:rgba(24,26,33,.9);border:1px solid rgba(255,255,255,.1);font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px;opacity:0;pointer-events:none;transition:opacity .2s}
+#fit svg{width:15px;height:15px}
+body.zoomed #fit{opacity:1;pointer-events:auto}
+#tp{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.08);pointer-events:none;opacity:0;transition:opacity .15s}
+#tp.on{opacity:1}
+#side{grid-area:side;display:flex;flex-direction:column;gap:10px;min-width:0}
+#modes{width:100%}#modes button{flex:1;height:34px;font-size:13.5px}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:1px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.row::-webkit-scrollbar{display:none}
+.k{flex:none;min-width:52px;height:44px;padding:0 13px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:13.5px;font-weight:700;color:#d6dbe5;display:flex;align-items:center;justify-content:center;gap:4px}
+.k svg{width:18px;height:18px}
+#media .k{flex:1;min-width:0}
+#bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tool{height:56px;border-radius:15px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10.5px;font-weight:700;letter-spacing:.02em;color:#c4cad6}
+.tool svg{width:21px;height:21px}
+.tool.on{background:#f2f4f8;color:#000;border-color:transparent}
+#kb{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0}
+#scrim{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-height:88%;overflow-y:auto;background:#14161c;border-radius:24px 24px 0 0;border-top:1px solid var(--line);padding:10px calc(var(--sr) + 16px) calc(var(--sb) + 18px) calc(var(--sl) + 16px);transform:translateY(105%);transition:transform .34s var(--ease)}
+body.sheet-on #scrim{opacity:1;pointer-events:auto}body.sheet-on .sheet{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:#3a3f4b;margin:0 auto 6px}
+.sheet h3{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:16px 2px 8px;font-weight:750}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.big{height:54px;border-radius:15px;background:var(--card2);font-weight:650;font-size:14.5px;display:flex;align-items:center;justify-content:center;gap:9px}
+.danger{background:rgba(255,69,58,.13);color:#ff7b72}
+.note{font-size:12px;color:var(--dim);margin:14px 2px 0;line-height:1.4}
+#flash{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;background:#fff}
+#flash.go{animation:fl .3s ease-out}@keyframes fl{from{opacity:.08}to{opacity:0}}
+#toast{position:fixed;left:50%;top:calc(var(--st) + 10px);z-index:35;transform:translate(-50%,-160%);background:rgba(30,33,41,.97);border:1px solid rgba(255,255,255,.1);padding:11px 18px;border-radius:999px;font-weight:650;font-size:14px;transition:transform .32s var(--ease);white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.5);pointer-events:none}
+#toast.on{transform:translate(-50%,0)}
+#ended{position:fixed;inset:0;z-index:50;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:32px}
+#ended b{font-size:20px}#ended p{color:var(--sub);max-width:300px}
+body.ended #ended{display:flex}
+@media (orientation:landscape){
+#app{grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top side" "stage side";gap:8px;padding-top:calc(var(--st) + 8px);padding-bottom:calc(var(--sb) + 8px)}
+#side{justify-content:flex-end;overflow-y:auto}
+#keys,#media{flex-wrap:wrap;overflow:visible}#keys .k{min-width:0;flex:1 0 22%;height:40px;padding:0 6px}#media .k{flex:1 0 30%}
+.tool{height:48px}
+.sheet{left:50%;right:auto;width:min(560px,100%);transform:translate(-50%,105%)}body.sheet-on .sheet{transform:translate(-50%,0)}
+}
+</style></head><body>
+<div id="app">
+ <header id="top">
+  <a class="pill press" href="../../p/" id="pres"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Slides</a>
+  <div id="conn"><i></i><span id="fps">Connecting&hellip;</span></div>
+  <div class="seg" id="qual"><button data-q="0">Low</button><button data-q="1">Med</button><button data-q="2">High</button></div>
+ </header>
+ <main id="stage">
+  <div id="cam"><img id="scr" alt=""></div>
+  <i id="tp"></i>
+  <div id="hint"></div>
+  <button id="fit" class="press"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Fit</button>
+  <div id="over"><span class="spin"></span><span id="otext">Connecting to your PC&hellip;</span></div>
+ </main>
+ <section id="side">
+  <div class="seg" id="modes"><button data-m="t"><svg viewBox="0 0 24 24"><path d="M9 11V5a2 2 0 0 1 4 0v6"/><path d="M13 9a2 2 0 0 1 4 0v4a7 7 0 0 1-7 7h-.5A5.5 5.5 0 0 1 5 16.5V13a2 2 0 0 1 4 0"/></svg>Touch</button><button data-m="p"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 15h16M12 15v6"/></svg>Trackpad</button></div>
+  <div class="row" id="keys">
+   <button class="k press" data-k='esc'>Esc</button><button class="k press" data-k='tab'>Tab</button><button class="k press" data-k='win'><svg viewBox="0 0 24 24"><path d="M4 5.5 11 4.5v7H4zM13 4.2l7-1v8.3h-7zM4 12.5h7v7l-7-1zM13 12.5h7v8.3l-7-1z"/></svg></button><button class="k press" data-k='alttab'>Alt+Tab</button><button class="k press" data-k='copy'>Ctrl+C</button><button class="k press" data-k='paste'>Ctrl+V</button><button class="k press" data-k='undo'>Ctrl+Z</button><button class="k press" data-k='left'><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="k press" data-k='up'><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button><button class="k press" data-k='down'><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button><button class="k press" data-k='right'><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="k press" data-k='enter'>Enter</button><button class="k press" data-k='backspace'>&#9003;</button>
+  </div>
+  <div class="row" id="media" hidden>
+   <button class="k press" data-k='prevtrack'><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button><button class="k press" data-k='playpause'><svg viewBox="0 0 24 24"><path d="M6 4l9 8-9 8zM17 5v14"/></svg></button><button class="k press" data-k='nexttrack'><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button><button class="k press" data-k='voldown'><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 12h4"/></svg></button><button class="k press" data-k='mute'><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="m17 9 4 6M21 9l-4 6"/></svg></button><button class="k press" data-k='volup'><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 12h4M19 10v4"/></svg></button>
+  </div>
+  <nav id="bar">
+   <button class="tool press" id="bkb"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Keyboard</button>
+   <button class="tool press on" id="bkeys"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M15 17h4"/></svg>Keys</button>
+   <button class="tool press" id="bmedia"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Media</button>
+   <button class="tool press" id="bmore"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>More</button>
+  </nav>
+ </section>
+</div>
+<input id="kb" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+<div id="scrim"></div>
+<div class="sheet" id="sheet">
+ <div class="grab"></div>
+ <h3>Windows</h3>
+ <div class="g2"><button class="big press" data-k='desktop'><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/></svg>Show desktop</button><button class="big press" data-k='taskview'><svg viewBox="0 0 24 24"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/></svg>Task view</button></div>
+ <div class="g2" style="margin-top:8px"><button class="big press" data-k='snip'><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>Snip</button><a class="big press" href="snap" download="PC screen.jpg" id="save"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Save screen</a></div>
+ <h3>Careful</h3>
+ <div class="g2"><button class="big press" data-k='altf4' data-confirm="Close the active window on your PC?"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>Close window</button><button class="big press" data-k='lock' data-confirm="Lock your PC? This also ends the remote."><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Lock PC</button></div>
+ <button class="big danger press" id="stop" style="width:100%;margin-top:8px"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Stop remote</button>
+ <p class="note">Touch: tap = click, hold = right-click, drag = drag, two fingers = scroll, pinch = zoom. Trackpad: slide to move, tap = click, two-finger tap = right-click, hold then slide = drag.</p>
+</div>
+<div id="ended"><b>Remote ended</b><p>The session was stopped on your PC (or it locked). For a new one, search for <em>Phone remote</em> on the PC and scan its QR code.</p><a class="pill press" href="../../p/">Open presenter remote</a></div>
+<div id="flash"></div><div id="toast"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),B=document.body,now=()=>Date.now();
+// fetch with a deadline: a request that hangs (Wi-Fi blip, phone waking up) must not stall
+// the input queue or the reconnect loop forever.
+function tf(u,o,ms){if(typeof AbortController!='function')return fetch(u,o);const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||5000);return fetch(u,Object.assign({signal:c.signal},o)).finally(()=>clearTimeout(t))}
+const LS={get(k,d){try{const v=localStorage.getItem('nxr.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('nxr.'+k,JSON.stringify(v))}catch(e){}}};
+const canVib=typeof navigator.vibrate=='function';
+function buzz(p){if(canVib){try{navigator.vibrate(p)}catch(e){}}else{const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}}
+let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1600)}
+let over=true,dead=false;
+function overlay(on,text){over=on;$('over').hidden=!on;if(text)$('otext').textContent=text}
+function ended(){if(dead)return;dead=true;B.classList.add('ended');$('scr').removeAttribute('src')}
+// ── input queue: one request in flight; moves / scrolls coalesce ──
+let q=[],busy=false,lastT=0,ft=0;
+function send(o){const l=q[q.length-1];if(l&&l.t===o.t){if(o.t=='move'){l.x=o.x;l.y=o.y;return kick()}if(o.t=='rel'||o.t=='scroll'){l.dx=(l.dx||0)+(o.dx||0);l.dy=(l.dy||0)+(o.dy||0);return kick()}}q.push(o);kick()}
+function kick(){if(busy||ft||!q.length||dead)return;const o=q[0],th=o.t=='move'||o.t=='rel'||o.t=='scroll',w=th?16-(now()-lastT):0;if(w>0){ft=setTimeout(()=>{ft=0;kick()},w);return}q.shift();
+ const qs=Object.entries(o).map(([k,v])=>k+'='+encodeURIComponent(typeof v=='number'?Math.round(v*1e4)/1e4:v)).join('&');
+ busy=true;lastT=now();tf('in?'+qs,{method:'POST'},4000).then(r=>{if(r.status==404)ended()}).catch(()=>{if(o.t=='up'){q.unshift(o);ft=setTimeout(()=>{ft=0;kick()},500)}}).finally(()=>{busy=false;kick()})}
+const key=k=>{buzz(8);send({t:'key',k})};
+// ── stream ──
+let qual=LS.get('q',1);
+let streamAt=0;function startStream(){if(dead||document.visibilityState=='hidden')return;streamAt=now();$('scr').src='stream?q='+qual+'&_='+now()}
+$('scr').onerror=()=>{if(!dead)setTimeout(startStream,1500)};
+$('qual').onclick=e=>{const b=e.target.closest('button');if(!b)return;qual=+b.dataset.q;LS.set('q',qual);paintQual();startStream();buzz(8);toast(['Low','Medium','High'][qual]+' quality')};
+function paintQual(){document.querySelectorAll('#qual button').forEach(b=>b.classList.toggle('on',+b.dataset.q===qual))}
+let fails=0;
+async function ping(){if(dead)return;try{const r=await tf('ping',{cache:'no-store'},4000);if(r.status==404)return ended();const p=await r.json();const c=$('conn');
+  // Back after a drop, or the PC has no stream from us (it was cut and the image froze
+  // without an error event — Safari does that): reconnect it.
+  if(fails>0||(p.live===0&&now()-streamAt>4000))startStream();fails=0;if(p.w)overlay(false);
+  c.className=p.fps>=8?'good':p.fps>=3?'ok':'good';$('fps').textContent=(p.fps?Math.round(p.fps)+' fps':'Live · screen idle')+(p.w?' · '+p.w+'×'+p.h:'')}
+ catch(e){fails++;$('conn').className='bad';$('fps').textContent='Reconnecting…';if(fails>1)overlay(true,'Reconnecting…')}setTimeout(ping,fails?1500:2000)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden')$('scr').removeAttribute('src');else startStream()});
+// ── zoom (client side) ──
+let zs=1,zx=0,zy=0;const cam=$('cam'),stage=$('stage'),img=$('scr');
+function applyZ(){const W=stage.clientWidth,H=stage.clientHeight;zs=Math.min(5,Math.max(1,zs));zx=Math.min(0,Math.max(W-W*zs,zx));zy=Math.min(0,Math.max(H-H*zs,zy));cam.style.transform='translate('+zx+'px,'+zy+'px) scale('+zs+')';B.classList.toggle('zoomed',zs>1.01)}
+$('fit').onclick=()=>{zs=1;zx=zy=0;cam.style.transition='transform .3s var(--ease)';applyZ();setTimeout(()=>cam.style.transition='',320);buzz(8)};
+function norm(x,y){const r=img.getBoundingClientRect();if(!r.width)return null;const nx=(x-r.left)/r.width,ny=(y-r.top)/r.height;return nx<0||ny<0||nx>1||ny>1?null:[nx,ny]}
+// ── gestures ──
+let mode=LS.get('mode','t');
+function paintMode(){document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));$('hint').textContent=mode=='t'?'Tap to click · hold for right-click · pinch to zoom':'Slide to move · tap to click · two-finger tap for right-click'}
+$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;LS.set('mode',mode);paintMode();buzz(8)};
+const P=new Map();let g=null;const tp=$('tp');
+function cen(){let x=0,y=0;for(const p of P.values()){x+=p.x;y+=p.y}return[x/P.size,y/P.size]}
+function dist(){const[a,b]=[...P.values()];return Math.hypot(a.x-b.x,a.y-b.y)}
+function showTp(x,y,on){const r=stage.getBoundingClientRect();tp.style.left=(x-r.left)+'px';tp.style.top=(y-r.top)+'px';tp.classList.toggle('on',on)}
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('#fit'))return;e.preventDefault();try{stage.setPointerCapture(e.pointerId)}catch(_){}P.set(e.pointerId,{x:e.clientX,y:e.clientY});$('hint').style.opacity=0;
+ if(P.size==1){g={k:'one',t0:now(),x0:e.clientX,y0:e.clientY,lx:e.clientX,ly:e.clientY,moved:false,lp:setTimeout(longPress,480)};if(mode=='t')showTp(e.clientX,e.clientY,true)}
+ else if(P.size==2&&g){clearTimeout(g.lp);if(g.k=='drag')send({t:'up',b:'l'});if(g.k=='tdrag')send({t:'up',b:'l'});const[cx,cy]=cen();g={k:'two',t0:now(),d0:dist(),c0:[cx,cy],lc:[cx,cy],s0:zs,x0:zx,y0:zy,sub:null,moved:false,acc:[0,0]};showTp(0,0,false)}});
+function longPress(){if(!g||g.k!='one'||g.moved)return;g.long=true;if(mode=='t'){const p=norm(g.x0,g.y0);if(p){buzz([15,40,15]);send({t:'click',b:'r',x:p[0],y:p[1]});toast('Right-click')}}else{buzz(25);g.k='tdrag';send({t:'down',b:'l'});toast('Dragging')}}
+stage.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p||!g)return;p.x=e.clientX;p.y=e.clientY;
+ if(g.k=='one'||g.k=='drag'||g.k=='track'||g.k=='tdrag'){const dx=e.clientX-g.lx,dy=e.clientY-g.ly;g.lx=e.clientX;g.ly=e.clientY;
+  if(!g.moved&&Math.hypot(e.clientX-g.x0,e.clientY-g.y0)>9){g.moved=true;clearTimeout(g.lp);if(g.k=='one'){if(mode=='t'){const s=norm(g.x0,g.y0);if(s){g.k='drag';send({t:'down',b:'l',x:s[0],y:s[1]})}}else g.k='track'}}
+  if(g.k=='drag'){const n=norm(e.clientX,e.clientY);if(n)send({t:'move',x:n[0],y:n[1]});showTp(e.clientX,e.clientY,true)}
+  else if(g.k=='track'||g.k=='tdrag'){const sp=Math.hypot(dx,dy),k=1.3+Math.min(sp,40)*.11;send({t:'rel',dx:dx*k,dy:dy*k})}}
+ else if(g.k=='two'&&P.size>=2){const[cx,cy]=cen(),d=dist();
+  if(!g.sub){if(Math.abs(d/g.d0-1)>.1)g.sub='zoom';else if(Math.hypot(cx-g.c0[0],cy-g.c0[1])>10)g.sub='scroll'}
+  if(g.sub)g.moved=true;
+  if(g.sub=='zoom'){const r=stage.getBoundingClientRect(),ns=Math.min(5,Math.max(1,g.s0*d/g.d0)),ox=g.c0[0]-r.left,oy=g.c0[1]-r.top;zx=(cx-r.left)-(ox-g.x0)*ns/g.s0;zy=(cy-r.top)-(oy-g.y0)*ns/g.s0;zs=ns;applyZ()}
+  else if(g.sub=='scroll'){const dy=cy-g.lc[1],dx=cx-g.lc[0];g.acc[0]+=dx;g.acc[1]+=dy;const ny=Math.trunc(g.acc[1]/24),nx=Math.trunc(g.acc[0]/24);if(ny||nx){g.acc[1]-=ny*24;g.acc[0]-=nx*24;send({t:'scroll',dy:ny*120,dx:-nx*120})}}
+  g.lc=[cx,cy]}});
+function lift(e){if(!P.has(e.pointerId))return;P.delete(e.pointerId);if(!g)return;
+ if(g.k=='one'){clearTimeout(g.lp);if(!g.moved&&!g.long){if(mode=='t'){const p=norm(g.x0,g.y0);if(p){buzz(10);send({t:'click',b:'l',x:p[0],y:p[1]})}}else{buzz(10);send({t:'click',b:'l'})}}}
+ else if(g.k=='drag'){const n=norm(e.clientX,e.clientY);send(n?{t:'up',b:'l',x:n[0],y:n[1]}:{t:'up',b:'l'})}
+ else if(g.k=='tdrag')send({t:'up',b:'l'});
+ else if(g.k=='two'&&!g.moved&&now()-g.t0<350&&!g.done){g.done=true;buzz([15,40,15]);send({t:'click',b:'r'});toast('Right-click')}
+ if(P.size==0){g=null;showTp(0,0,false)}else if(g.k!='two')g=null}
+stage.addEventListener('pointerup',lift);stage.addEventListener('pointercancel',lift);
+// ── keys, media, sheet ──
+document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;if(b.dataset.confirm&&!confirm(b.dataset.confirm))return;key(b.dataset.k);if(b.closest('.sheet'))closeSheet()});
+function row(which){$('keys').hidden=which!='keys';$('media').hidden=which!='media';$('bkeys').classList.toggle('on',which=='keys');$('bmedia').classList.toggle('on',which=='media');buzz(8)}
+$('bkeys').onclick=()=>row($('keys').hidden?'keys':'');$('bmedia').onclick=()=>row($('media').hidden?'media':'');
+$('bmore').onclick=()=>{B.classList.add('sheet-on');buzz(8)};$('scrim').onclick=closeSheet;function closeSheet(){B.classList.remove('sheet-on')}
+$('stop').onclick=()=>{if(!confirm('Stop controlling your PC from this phone?'))return;tf('stop',{method:'POST'},4000).catch(()=>{}).finally(ended)};
+$('save').onclick=()=>{buzz(8);toast('Saving screenshot');closeSheet()};
+// ── keyboard: a hidden input; what changes in it is typed on the PC ──
+const kb=$('kb'),SENT=' ';let prev=SENT;kb.value=SENT;
+$('bkb').onclick=()=>{kb.focus();kb.value=prev=SENT;buzz(8)};
+kb.addEventListener('input',()=>{const v=kb.value;let i=0;while(i<prev.length&&i<v.length&&prev[i]===v[i])i++;const del=prev.length-i,ins=v.slice(i);
+ for(let n=0;n<del;n++)send({t:'key',k:'backspace'});if(ins)send({t:'text',s:ins});
+ if(!v.startsWith(SENT)||v.length>60){kb.value=SENT}prev=kb.value});
+kb.addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();send({t:'key',k:'enter'})}});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('gesturestart',e=>e.preventDefault());
+paintQual();paintMode();startStream();ping();
+</script></body></html>
