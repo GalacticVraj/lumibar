@@ -280,6 +280,15 @@ enum Act {
     RememberPlace,
     /// Your own lists (custom.json).
     Customize,
+    /// Open search with this typed, to finish there ("my name ").
+    Say(&'static str),
+    /// Save the login of the Wi-Fi we're on / of Google.
+    SaveWifi,
+    SaveGoogle,
+    /// Restart, for modules switched on or off.
+    Apply,
+    /// Put the look (theme, glass, dock size) back to how it came.
+    ResetLook,
 }
 
 /// What sits on the right of (or under) a setting card.
@@ -358,6 +367,7 @@ const PAGES: [Page; 10] = [
             Item("Corner radius", "Roundness of panels and sheets.", Ctl::Slide(S_RADIUS)),
             Item("Shadows", "Depth under the glass.", Ctl::Slide(S_SHADOWS)),
             Item("Animation speed", "Higher is snappier, lower is calmer.", Ctl::Slide(S_SPEED)),
+            Item("Reset the look", "Theme, colors, glass and dock size, back to how they came.", Ctl::Btn("Reset", Act::ResetLook)),
         ],
     },
     Page {
@@ -421,19 +431,20 @@ const PAGES: [Page; 10] = [
         ],
     },
     Page {
-        name: "Calendar",
+        name: "Calendar & calls",
         glyph: "\u{E787}",
         rows: &[
             Head("Calendars"),
             Item("Connected calendars", "", Ctl::Feeds),
             Item("Add a calendar link", "", Ctl::Btn("Paste link", Act::PasteFeed)),
-            Head("Alerts"),
+            Head("Reminders"),
             Item("Meeting reminders", "A heads-up before events, with Join for calls.", Ctl::Flag(F_MEETINGS)),
-            Item("Morning business brief", "Once a day after 7 AM, three business headlines in the island. Win+Space → Business news shows them again.", Ctl::Flag(F_NEWS)),
             Item("Remind me", "How early the heads-up appears.", Ctl::Choice(C_LEAD)),
+            Head("Messages and news"),
             Item("Notifications in the island", "Messages from other apps, held while you're busy.", Ctl::Flag(F_NOTIFY)),
             Item("Hold notifications", "While busy: kept until a call, game or focus ends. Never: always shown.", Ctl::Choice(C_NOTIFY_HOLD)),
             Item("WhatsApp in LumiBar", "LumiBar keeps WhatsApp Web running (link it once with a QR code), so messages reach the island even with no tab open. Win+Shift+W opens it. Uses about 200 MB.", Ctl::Flag(F_WHATSAPP)),
+            Item("Morning news", "Once a day after 7 AM, three headlines in the island. Choose the sources in Customize, Your lists.", Ctl::Flag(F_NEWS)),
             Head("Calls"),
             Item("Lower music while mic is on", "Music fades while you talk; the call stays loud.", Ctl::Flag(F_DUCK)),
             Item("Music during calls", "How loud music stays while you talk.", Ctl::Choice(C_DUCK)),
@@ -570,16 +581,21 @@ const PAGES: [Page; 10] = [
         glyph: "\u{E70F}",
         rows: &[
             Head("You"),
-            Item("Your name", "Press Win + Space and type \u{201C}my name Priya\u{201D}. The same way: \u{201C}my birthday 21 july\u{201D} and \u{201C}my greeting Namaste\u{201D}.", Ctl::Note),
+            Item("Your name", "", Ctl::Btn("Change", Act::Say("my name "))),
+            Item("Birthday", "", Ctl::Btn("Change", Act::Say("my birthday "))),
+            Item("Greeting", "", Ctl::Btn("Change", Act::Say("my greeting "))),
+            Head("Logins"),
+            Item("Wi-Fi sign-in page", "", Ctl::Btn("Save login", Act::SaveWifi)),
+            Item("Google by fingerprint", "Win + Shift + P fills it in on Google's sign-in page, after Windows Hello.", Ctl::Btn("Save login", Act::SaveGoogle)),
+            Head("Lists"),
             Item("Your lists", "News sources, study words, distracting sites and screen-share lines. Opens in Notepad; save to apply.", Ctl::Btn("Edit", Act::Customize)),
+            Item("Modules", "Turn whole features on or off.", Ctl::More),
             Head("Modules"),
-            Item("Restart to apply", "A module you turn off never starts, and its shortcuts go back to Windows and your apps.", Ctl::Btn("Restart now", Act::Restart)),
+            Item("Restart to apply", "", Ctl::Btn("Restart now", Act::Apply)),
             Item("Music and video", "What's playing, in the island.", Ctl::Module("media")),
             Item("Clipboard history", "Win + Shift + V, and what you copied in the island.", Ctl::Module("clipboard")),
             Item("Phone tools", "Phone Drop, presenter remote and phone remote.", Ctl::Module("phonedrop")),
             Item("News", "The morning brief and the news card.", Ctl::Module("news")),
-            Item("Advanced", "Notes, text from screen, tiling, spotlight, Google login and more.", Ctl::More),
-            Head("More modules"),
             Item("Private notes", "Win + Shift + N, or double-tap right Alt: notes that screen sharing can't see.", Ctl::Module("notes")),
             Item("Copy text from screen", "Win + Shift + T.", Ctl::Module("ocr")),
             Item("Window tiling", "Drag a window to the zones, or Win + Alt + arrows.", Ctl::Module("tiling")),
@@ -767,13 +783,33 @@ fn btn_label(ctl: Ctl) -> (&'static str, Act) {
     }
 }
 
+/// Modules whose switch differs from what is running.
+fn modules_waiting() -> usize {
+    let off = settings().modules_off;
+    crate::plugins::OPTIONAL.iter().filter(|m| crate::plugins::on(m) == off.iter().any(|x| x == *m)).count()
+}
+
+/// The look as it came; everything else stays.
+fn reset_look(s: &mut Settings) {
+    let d = Settings::default();
+    (s.preset, s.accent) = (d.preset, d.accent);
+    (s.blur, s.transparency, s.radius, s.shadows) = (d.blur, d.transparency, d.radius, d.shadows);
+    (s.icon_size, s.magnification, s.spacing, s.animation_speed) = (d.icon_size, d.magnification, d.spacing, d.animation_speed);
+}
+
 /// Whether a card button would do anything right now (otherwise it's drawn disabled).
 fn btn_live(act: Act) -> bool {
     match act {
         Act::TuneCleanse => tune::cleansed() > 0 || tune::to_cleanse() > 0,
         Act::TuneAdmin => !tune::admin_todo().is_empty(),
         Act::ForgetWifi => super::portal::saved().is_some(),
-        Act::RememberPlace => super::tray::wifi_ssid().is_some(),
+        Act::RememberPlace | Act::SaveWifi => super::tray::wifi_ssid().is_some(),
+        Act::Apply => modules_waiting() > 0,
+        Act::ResetLook => {
+            let mut s = settings();
+            reset_look(&mut s);
+            s != settings()
+        }
         _ => true,
     }
 }
@@ -868,7 +904,25 @@ fn dynamic_desc(ctl: Ctl) -> Option<String> {
         Ctl::Feeds => Some(if settings().calendars.is_empty() { "None yet. Your Windows calendar and events you add in LumiBar always show.".into() } else { "They refresh every 15 minutes. Click \u{00D7} to remove one.".into() }),
         Ctl::Btn(_, Act::ForgetWifi) => Some(match super::portal::saved() {
             Some((ssid, user)) => format!("Signs in to {ssid} automatically as {}\u{2026}", user.chars().take(5).collect::<String>()),
-            None => "No saved sign-in: login pages open in your browser. To save one, press Win + Space and type \u{201C}save wi-fi login\u{201D} (LumiBar guide, Set up).".into(),
+            None => "No saved sign-in: login pages open in your browser. Save one under Customize.".into(),
+        }),
+        Ctl::Btn(_, Act::Say(q)) => {
+            let st = settings();
+            let (now, none) = match q {
+                "my name " => (st.your_name, "Not set. Used in the greeting, and to notice when a call mentions you."),
+                "my birthday " => (st.birthday, "Not set. Balloons on the day."),
+                _ => (st.greeting, "Not set. Your own words, taking turns with \u{201C}Good Morning\u{201D}."),
+            };
+            Some(if now.is_empty() { none.into() } else { now })
+        }
+        Ctl::Btn(_, Act::SaveWifi) => Some(match super::tray::wifi_ssid() {
+            Some(ssid) => format!("For networks with a sign-in page, like campus or hotel Wi-Fi. Saves the login for {ssid}."),
+            None => "For networks with a sign-in page, like campus or hotel Wi-Fi. Connect to it first.".into(),
+        }),
+        Ctl::Btn(_, Act::Apply) => Some(match modules_waiting() {
+            0 => "Everything is applied. A module that is off never starts, and its shortcuts go back to your apps.".into(),
+            1 => "1 change is waiting for a restart.".into(),
+            n => format!("{n} changes are waiting for a restart."),
         }),
         Ctl::About => Some(format!("LumiBar {} \u{00B7} changes save automatically.", env!("CARGO_PKG_VERSION"))),
         Ctl::Tune(id) => Some(match tune::note(id) {
@@ -1207,8 +1261,10 @@ struct Swatch {
 /// A clickable chip (hot-corner action, ignored app).
 struct Chip {
     key: String,
-    /// Corner with an action set (drawn in the accent).
+    /// Corner with an action set (tinted), or the chosen option (`solid`).
     active: bool,
+    /// One of several options: the chosen one is filled with the accent.
+    solid: bool,
     hit: Hit,
     bg: Fill,
     glyph: Label,
@@ -1220,6 +1276,11 @@ impl Chip {
     fn paint(&mut self) {
         let active = self.active;
         let p = palette();
+        if active && self.solid {
+            self.bg.set_color(p.accent);
+            self.label.set_color(p.on_accent);
+            return;
+        }
         let base = if active { with_alpha(p.accent, 0.22) } else { p.inner_hover };
         self.bg.set_color(mix(base, with_alpha(p.accent, 0.38), self.hover.get() * 0.6));
         self.glyph.set_color(if active { p.accent } else { p.subtext });
@@ -1413,7 +1474,7 @@ fn build_chips(root: &ContainerVisual, items: &[(String, &str, String)], x: f64,
         add(root, &bg.visual);
         add(root, &label.visual);
         add(root, &g.visual);
-        out.push(Chip { key: key.clone(), active: false, hit: Hit { rect: Rect::new(cx, y, w, h), ..Default::default() }, bg, glyph: g, label, hover: Spring::new(0.0, motion::SNAPPY) });
+        out.push(Chip { solid: false, key: key.clone(), active: false, hit: Hit { rect: Rect::new(cx, y, w, h), ..Default::default() }, bg, glyph: g, label, hover: Spring::new(0.0, motion::SNAPPY) });
         cx += w + gap;
     }
     out
@@ -1439,7 +1500,7 @@ fn feed_rows(root: &ContainerVisual, urls: &[String], x: f64, y: f64, w: f64) ->
             add(root, &bg.visual);
             add(root, &label.visual);
             add(root, &g.visual);
-            Chip { key: i.to_string(), active: false, hit: Hit { rect: xr, ..Default::default() }, bg, glyph: g, label, hover: Spring::new(0.0, motion::SNAPPY) }
+            Chip { solid: false, key: i.to_string(), active: false, hit: Hit { rect: xr, ..Default::default() }, bg, glyph: g, label, hover: Spring::new(0.0, motion::SNAPPY) }
         })
         .collect()
 }
@@ -1498,7 +1559,7 @@ fn corner_chips(root: &ContainerVisual, sr: Rect) -> Vec<Chip> {
             add(root, &bg.visual);
             add(root, &g.visual);
             add(root, &l.visual);
-            let mut c = Chip { key: i.to_string(), active: st.corners[i] != "none", hit: Hit { rect: Rect::new(x, y, cw, ch), ..Default::default() }, bg, glyph: g, label: l, hover: Spring::new(0.0, motion::SNAPPY) };
+            let mut c = Chip { solid: false, key: i.to_string(), active: st.corners[i] != "none", hit: Hit { rect: Rect::new(x, y, cw, ch), ..Default::default() }, bg, glyph: g, label: l, hover: Spring::new(0.0, motion::SNAPPY) };
             c.paint();
             c
         })
@@ -1654,7 +1715,7 @@ fn build_row(root: &ContainerVisual, row: &Row, y: f64, cw: f64, first: bool, op
                     let g = Label::new("", Font::icon(10.0), p.subtext, 10.0);
                     add(root, &bg.visual);
                     add(root, &l.visual);
-                    let mut c = Chip { active: key == cur, key, hit: Hit { rect: r, ..Default::default() }, bg, glyph: g, label: l, hover: Spring::new(0.0, motion::SNAPPY) };
+                    let mut c = Chip { solid: true, active: key == cur, key, hit: Hit { rect: r, ..Default::default() }, bg, glyph: g, label: l, hover: Spring::new(0.0, motion::SNAPPY) };
                     c.paint();
                     c
                 })
@@ -1701,7 +1762,7 @@ fn build_row(root: &ContainerVisual, row: &Row, y: f64, cw: f64, first: bool, op
                             f
                         })
                         .collect();
-                    let label = Label::new(name, Font::text(12.0), p.text, card_w as f32 - s(8.0));
+                    let label = Label::new(name, Font::text(12.0), if st.preset == name { p.on_accent } else { p.text }, card_w as f32 - s(8.0));
                     label.pos((r.w as f32 - label.w) / 2.0, r.h as f32 - s(10.0) - label.h);
                     for v in [&rim.visual, &bg.visual, &pill.visual] {
                         add(&cr, v);
@@ -1930,7 +1991,7 @@ impl RowW {
                 b.enabled = btn_live(*act);
                 b.theme_changed();
                 for (k, n) in notes.iter_mut().enumerate() {
-                    n.set_color(if k % 2 == 0 { p.accent } else { p.text });
+                    n.set_color(if k % 2 == 0 && p.dark { p.accent } else { p.text });
                 }
             }
             CtlW::Keys { chip, label } => {
@@ -1941,7 +2002,7 @@ impl RowW {
                 for c in cards {
                     c.sel.set(if st.preset == c.name { 1.0 } else { 0.0 });
                     c.rim.set_color(p.accent);
-                    c.label.set_color(p.text);
+                    c.label.set_color(if st.preset == c.name { p.on_accent } else { p.text });
                 }
             }
             CtlW::Accents(sw, sys) => {
@@ -2053,6 +2114,9 @@ struct Win {
     hand: dot::Home,
     /// Back to the cards from the classic pages.
     hand_btn: Button,
+    /// The control Tab is on (index into `stops`), and its outline.
+    focus: Option<usize>,
+    ring: [Fill; 4],
 }
 
 impl Win {
@@ -2179,6 +2243,8 @@ impl Win {
             cal_ver: super::calendar::status_ver(),
             hand: dot::Home::new(&hand_layer),
             hand_btn,
+            focus: None,
+            ring: std::array::from_fn(|_| Fill::new(p.accent)),
         };
         w.build_pages();
         // Pages were added to `view`, which sits under the hand: keep the hand on top.
@@ -2211,8 +2277,102 @@ impl Win {
         let results = build_page(&self.view, &[], cw);
         self.pages.push(results);
         self.pages[self.page].root.visible(true);
+        self.on_top();
+    }
+
+    /// Spotlight, scrollbar and keyboard outline, above the pages.
+    fn on_top(&mut self) {
         add(&self.view, &self.spot);
         add(&self.view, &self.bar.visual);
+        for f in &self.ring {
+            add(&self.view, &f.visual);
+        }
+        self.place_ring();
+    }
+
+    /// What Tab stops at on the visible page, top to bottom: (page rect, slider index).
+    fn stops(&self) -> Vec<(Rect, Option<usize>)> {
+        let mut out = Vec::new();
+        for r in &self.pages[self.page].rows {
+            match &r.ctl {
+                CtlW::Flag(_) | CtlW::More(_) => out.push((r.hit.rect, None)),
+                CtlW::Slide { i, .. } => out.push((r.hit.rect, Some(*i))),
+                CtlW::Btn { b, .. } if b.enabled => out.push((b.rect, None)),
+                CtlW::Startup(rows) => out.extend(rows.iter().map(|r| (r.hit.rect, None))),
+                CtlW::Presets(c) => out.extend(c.iter().map(|c| (c.hit.rect, None))),
+                CtlW::Accents(c, _) => out.extend(c.iter().map(|c| (c.hit.rect, None))),
+                CtlW::Corners { chips, .. } | CtlW::Ignored(chips) => out.extend(chips.iter().map(|c| (c.hit.rect, None))),
+                _ => {}
+            }
+        }
+        out
+    }
+
+    /// Outline the control the keyboard is on.
+    fn place_ring(&mut self) {
+        let at = self.focus.and_then(|i| self.stops().get(i).map(|s| s.0));
+        let Some(r) = at else {
+            for f in &self.ring {
+                f.visual.opacity(0.0);
+            }
+            return;
+        };
+        let (y, t) = (r.y - self.pages[self.page].scroll.value, sd(2.0));
+        let sides = [(r.x, y, r.w, t), (r.x, y + r.h - t, r.w, t), (r.x, y, t, r.h), (r.x + r.w - t, y, t, r.h)];
+        for (f, (x, y, w, h)) in self.ring.iter_mut().zip(sides) {
+            f.set_color(palette().text);
+            f.frame(x as f32, y as f32, w as f32, h as f32, 0.0);
+            f.visual.opacity(1.0);
+        }
+    }
+
+    /// Tab / Shift+Tab: the next control, scrolled into view.
+    fn step_focus(&mut self, back: bool) {
+        let stops = self.stops();
+        if stops.is_empty() {
+            return;
+        }
+        let n = stops.len();
+        let i = match (self.focus, back) {
+            (Some(i), false) => (i + 1) % n,
+            (Some(i), true) => (i + n - 1) % n,
+            (None, false) => 0,
+            (None, true) => n - 1,
+        };
+        self.focus = Some(i);
+        let (r, vh) = (stops[i].0, self.view_rect().h);
+        let pg = &mut self.pages[self.page];
+        let m = sd(24.0);
+        let to = pg.scroll.target.min(r.y - m).max(r.y + r.h + m - vh);
+        pg.scroll.set(clamp_scroll(to, pg.h, vh));
+        self.place_ring();
+        motion::request_frame();
+    }
+
+    /// Space / Enter: click the control the keyboard is on.
+    fn press_focus(&mut self) {
+        let Some((r, None)) = self.focus.and_then(|i| self.stops().get(i).copied()) else { return };
+        // The scroll may still be gliding: the click lands where the control is going.
+        let vh = self.view_rect().h;
+        let pg = &mut self.pages[self.page];
+        let to = clamp_scroll(pg.scroll.target, pg.h, vh);
+        pg.scroll.snap(to);
+        let v = self.view_rect();
+        let (x, y) = ((v.x + r.cx()) as f32, (v.y + r.cy() - to) as f32);
+        let keep = self.focus;
+        for kind in [MouseKind::Move, MouseKind::Down(Btn::Left), MouseKind::Up(Btn::Left), MouseKind::Leave] {
+            self.mouse(MouseEv { kind, x, y });
+        }
+        self.focus = keep;
+        self.place_ring();
+    }
+
+    /// Left / Right on a slider: a twentieth of its range.
+    fn nudge_focus(&mut self, dir: f64) {
+        let Some((_, Some(i))) = self.focus.and_then(|i| self.stops().get(i).copied()) else { return };
+        let sp = &SLIDERS[i];
+        let v = ((sp.get)(&settings()) + dir * (sp.max - sp.min) / 20.0).clamp(sp.min, sp.max);
+        self.write_slider(i, v);
     }
 
     /// Rebuild one page in place (ignored apps changed, new search results).
@@ -2232,8 +2392,10 @@ impl Win {
         // Spotlight and scrollbar stay on top of the pages.
         remove(&self.view, &self.spot);
         remove(&self.view, &self.bar.visual);
-        add(&self.view, &self.spot);
-        add(&self.view, &self.bar.visual);
+        for f in &self.ring {
+            remove(&self.view, &f.visual);
+        }
+        self.on_top();
         let vh = self.view_rect().h;
         let pg = &mut self.pages[k];
         if k != RESULTS {
@@ -2499,6 +2661,8 @@ impl Win {
         }
         self.prev = Some(self.page);
         self.page = k;
+        self.focus = None;
+        self.place_ring();
         self.title.set_text(if k == RESULTS { "Results" } else { PAGES[k].name });
         let pg = &self.pages[k];
         pg.root.visible(true);
@@ -2666,7 +2830,14 @@ impl Win {
                 event::post(Event::Timer(super::fun::TIMER_DEMO + i));
             }
             Act::Customize => crate::custom::open(),
-            Act::Restart => {
+            Act::Say(q) => {
+                self.hide();
+                super::search::open_with(q);
+            }
+            Act::SaveWifi => super::signin::save_wifi(),
+            Act::SaveGoogle => super::signin::change(),
+            Act::ResetLook => theme::update(reset_look),
+            Act::Restart | Act::Apply => {
                 self.flush();
                 event::action(Action::Restart);
             }
@@ -2712,6 +2883,11 @@ impl Win {
             }
             0x26 if self.query.is_empty() && self.page > 0 && self.page < PAGES.len() => self.select(self.page - 1),
             0x28 if self.query.is_empty() && self.page + 1 < PAGES.len() => self.select(self.page + 1),
+            0x09 => self.step_focus(unsafe { windows::Win32::UI::Input::KeyboardAndMouse::GetKeyState(0x10) } < 0),
+            0x0D => self.press_focus(),
+            0x20 if self.query.is_empty() => self.press_focus(),
+            0x25 => self.nudge_focus(-1.0),
+            0x27 => self.nudge_focus(1.0),
             0x21 => self.scroll_by(4.0), // Page Up
             0x22 => self.scroll_by(-4.0), // Page Down
             _ => {}
@@ -2733,6 +2909,9 @@ impl Win {
 
     fn mouse(&mut self, ev: MouseEv) {
         motion::request_frame();
+        if matches!(ev.kind, MouseKind::Down(_)) && self.focus.take().is_some() {
+            self.place_ring();
+        }
         if self.hand.active() {
             let o = self.hand.mouse(ev);
             self.hand_out(o);
@@ -3053,6 +3232,9 @@ impl Win {
         self.place_page(cur, t);
         m |= self.bar_o.step(dt);
         self.place_bar();
+        if self.focus.is_some() {
+            self.place_ring();
+        }
         for k in [Some(cur), self.prev].into_iter().flatten() {
             for r in &mut self.pages[k].rows {
                 m |= r.tick(dt);
@@ -3203,7 +3385,7 @@ mod tests {
         assert_eq!(c.iter().filter(|x| **x == Ctl::Btn("Paste link", Act::PasteFeed)).count(), 1);
         // Calendar and notification settings live together on the Calendar page.
         let cal = PAGES[P_CALENDAR].rows;
-        assert!(PAGES[P_CALENDAR].name == "Calendar");
+        assert!(PAGES[P_CALENDAR].name == "Calendar & calls");
         for ctl in [Ctl::Feeds, Ctl::Google, Ctl::Choice(C_LEAD), Ctl::Flag(F_MEETINGS), Ctl::Flag(F_NOTIFY)] {
             assert!(cal.iter().any(|r| matches!(r, Item(_, _, c) if *c == ctl)), "{ctl:?}");
         }
@@ -3229,6 +3411,108 @@ mod tests {
             }
         }
         assert!(static_desc(Ctl::Tune("widgets")).contains("Widgets"));
+    }
+
+    /// Pictures of every page, taken off screen: `PREVIEW=<folder> APPDATA=<empty folder>
+    /// cargo test --bin LumiBar preview_pages -- --ignored` (LIGHT=1: the light theme, SCALE=2).
+    #[test]
+    #[ignore = "opens a window off screen"]
+    fn preview_pages() {
+        use windows::Win32::Graphics::Gdi::*;
+        use windows::Win32::System::WinRT::{CreateDispatcherQueueController, DispatcherQueueOptions, DQTAT_COM_STA, DQTYPE_THREAD_CURRENT};
+        let out = std::path::PathBuf::from(std::env::var("PREVIEW").expect("PREVIEW=<folder>"));
+        assert!(!std::path::Path::new(&std::env::var("APPDATA").unwrap()).join("LumiBar/settings.json").exists(), "use an empty APPDATA, not your own settings");
+        unsafe {
+            let _ = windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED);
+        }
+        let _dq = unsafe { CreateDispatcherQueueController(DispatcherQueueOptions { dwSize: std::mem::size_of::<DispatcherQueueOptions>() as u32, threadType: DQTYPE_THREAD_CURRENT, apartmentType: DQTAT_COM_STA }) }.unwrap();
+        crate::gfx::init().unwrap();
+        set_scale(std::env::var("SCALE").ok().and_then(|v| v.parse().ok()).unwrap_or(1.0));
+        theme::init();
+        if std::env::var_os("LIGHT").is_some() {
+            theme::update(|s| s.preset = "Pure Light".into());
+        }
+        let t = Instant::now();
+        let mut w = Win::new().unwrap();
+        println!("Win::new {:.0} ms", t.elapsed().as_secs_f64() * 1000.0);
+        let (pw, ph) = (w.w as i32, w.h as i32);
+        unsafe {
+            let _ = SetWindowPos(w.hwnd, HWND_TOP, -20000, -20000, pw, ph, SWP_SHOWWINDOW | SWP_NOACTIVATE);
+        }
+        w.shown = true;
+        w.set_hand(false);
+        w.open.snap(1.0);
+        w.open.set_with(1.0, motion::SNAPPY);
+        let shot = |w: &mut Win, name: &str| unsafe {
+            for _ in 0..60 {
+                let mut msg = MSG::default();
+                while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+                    let _ = DispatchMessageW(&msg);
+                }
+                w.tick(0.016);
+                std::thread::sleep(std::time::Duration::from_millis(8));
+            }
+            let screen = GetDC(None);
+            let dc = CreateCompatibleDC(screen);
+            let bmp = CreateCompatibleBitmap(screen, pw, ph);
+            let old = SelectObject(dc, bmp);
+            let ok = windows::Win32::Storage::Xps::PrintWindow(w.hwnd, dc, windows::Win32::Storage::Xps::PRINT_WINDOW_FLAGS(2)).as_bool();
+            SelectObject(dc, old);
+            let mut px = vec![0u8; (pw * ph * 4) as usize];
+            let mut bi = BITMAPINFO { bmiHeader: BITMAPINFOHEADER { biSize: 40, biWidth: pw, biHeight: ph, biPlanes: 1, biBitCount: 32, ..Default::default() }, ..Default::default() };
+            GetDIBits(dc, bmp, 0, ph as u32, Some(px.as_mut_ptr() as *mut _), &mut bi, DIB_RGB_COLORS);
+            let mut f = b"BM".to_vec();
+            for v in [54 + px.len() as u32, 0, 54, 40, pw as u32, ph as u32, 0x0020_0001, 0, px.len() as u32, 0, 0, 0, 0] {
+                f.extend(v.to_le_bytes());
+            }
+            f.extend(px);
+            std::fs::write(out.join(format!("{name}.bmp")), f).unwrap();
+            println!("{name}: {ok}");
+            let _ = DeleteObject(bmp);
+            let _ = DeleteDC(dc);
+            ReleaseDC(None, screen);
+        };
+        for k in 0..PAGES.len() {
+            for open in [false, true] {
+                if open && shown(PAGES[k].rows, false) == PAGES[k].rows.len() {
+                    continue;
+                }
+                set_open(k, open);
+                w.rebuild_page(k);
+                w.select(k);
+                let vh = w.view_rect().h;
+                let views = ((w.pages[k].h / vh).ceil() as usize).max(1);
+                for v in if open { 1 } else { 0 }..views {
+                    let h = w.pages[k].h;
+                    w.pages[k].scroll.snap(clamp_scroll(v as f64 * vh * 0.9, h, vh));
+                    shot(&mut w, &format!("{k}-{}{}{v}", PAGES[k].name, if open { "-open" } else { "-" }));
+                }
+            }
+        }
+        // Keyboard: Tab reaches a switch, Space flips it, and an option can be chosen.
+        w.select(5);
+        w.step_focus(false);
+        let before = settings().eye_breaks;
+        w.press_focus();
+        assert_eq!(settings().eye_breaks, !before, "Space flips the focused switch");
+        w.press_focus();
+        w.step_focus(false);
+        w.press_focus();
+        assert_eq!(settings().eye_interval_min, 15, "Space picks the focused option");
+        shot(&mut w, "keyboard");
+        for c in "battery".chars() {
+            w.query.push(c);
+        }
+        w.on_query();
+        shot(&mut w, "search");
+    }
+
+    #[test]
+    fn reset_look_leaves_everything_else() {
+        let mut s = Settings { your_name: "Priya".into(), blur: 0.1, icon_size: 60.0, eye_breaks: false, ..Default::default() };
+        reset_look(&mut s);
+        assert_eq!(s, Settings { your_name: "Priya".into(), eye_breaks: false, ..Default::default() });
     }
 
     #[test]

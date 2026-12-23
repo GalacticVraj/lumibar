@@ -12,6 +12,8 @@ It replaces the taskbar with a glass dock, and puts calls, meetings, music, mess
 
 <img src="docs/media/dashboard.png" width="720" alt="The LumiBar dashboard: next event, focus timer, Claude Code, battery, connections and screen time">
 
+<img src="docs/media/settings.png" width="720" alt="LumiBar settings: themes, accent colors and a live preview of the dock">
+
 <img src="docs/media/files.png" width="720" alt="Lumi Files, LumiBar's file manager">
 
 </div>
@@ -62,8 +64,8 @@ Every shortcut and setting is in the guide: **Win + Space**, then `guide`.
 
 ## Make it yours
 
-- **Your details:** `my name Priya`, `my birthday 21 july` and `my greeting Namaste` in search.
-- **Modules:** turn whole features off in *LumiBar settings > Customize*.
+- **Your details and logins:** *LumiBar settings > Customize*, or `my name Priya`, `my birthday 21 july` and `my greeting Namaste` in search.
+- **Modules:** turn whole features off in *LumiBar settings > Customize > Modules*.
 - **Your lists:** type `customize` in search to change the news sources, study words, distracting sites and screen-share lines.
 
 Details are in [docs/SETUP.md](docs/SETUP.md#9-make-it-yours).

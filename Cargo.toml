@@ -1,6 +1,6 @@
 [package]
 name = "lumibar"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2021"
 description = "LumiBar - a frosted-glass dock, dynamic island and shell layer for Windows."
 license = "MIT"

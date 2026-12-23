@@ -524,7 +524,7 @@ fn compute(s: &Settings) -> Palette {
     let (text, subtext, inner, inner_hover, rim_top, rim_bottom) = if dark {
         (
             rgba(255, 255, 255, 245),
-            rgba(235, 235, 245, 150),
+            rgba(235, 235, 245, 165),
             rgba(255, 255, 255, 22),
             rgba(255, 255, 255, 40),
             rgba(255, 255, 255, 70),
@@ -533,7 +533,7 @@ fn compute(s: &Settings) -> Palette {
     } else {
         (
             rgba(18, 18, 22, 240),
-            rgba(40, 40, 50, 150),
+            rgba(40, 40, 50, 200),
             rgba(0, 0, 0, 14),
             rgba(0, 0, 0, 26),
             rgba(255, 255, 255, 200),

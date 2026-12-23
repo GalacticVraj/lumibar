@@ -4,7 +4,7 @@ LumiBar works as soon as it is installed. Everything below is optional. The same
 
 ## 1. Your name
 
-Press **Win + Space** and type one of these, then Enter:
+Open *LumiBar settings > Customize* and click **Change**, or press **Win + Space** and type one of these, then Enter:
 
 | Type | What it does |
 |---|---|
@@ -18,7 +18,7 @@ Press **Win + Space** and type one of these, then Enter:
 
 1. Open [Google Calendar settings](https://calendar.google.com/calendar/r/settings) on a computer.
 2. Click your calendar under *Settings for my calendars*, then *Integrate calendar*.
-3. Copy **Secret address in iCal format**. LumiBar offers to add it. If it doesn't, use *LumiBar settings > Calendar > Paste link*.
+3. Copy **Secret address in iCal format**. LumiBar offers to add it. If it doesn't, use *LumiBar settings > Calendar & calls > Paste link*.
 
 Outlook and iCloud `.ics` links work too. Treat the link like a password: anyone who has it can read your calendar.
 
@@ -46,7 +46,7 @@ LumiBar moves the key into Windows Credential Manager. You can delete the downlo
 For networks that show a sign-in page:
 
 1. Connect to the Wi-Fi.
-2. Press **Win + Space**, type `save wi-fi login`, and enter your user name and password.
+2. Open *LumiBar settings > Customize* and click **Save login** (or type `save wi-fi login` in search), and enter your user name and password.
 
 LumiBar signs in by itself from then on. It asks before sending the login to a sign-in site it hasn't seen, because anyone can set up a Wi-Fi with the same name. Remove the login with *LumiBar settings > System > Wi-Fi sign-in > Forget*.
 
@@ -62,7 +62,7 @@ It fills in one Google account, and only on `accounts.google.com`. It isn't a pa
 
 ## 6. WhatsApp
 
-Turn on *LumiBar settings > Calendar > WhatsApp in LumiBar*, press **Win + Shift + W**, and scan the QR code from your phone (*WhatsApp > Linked devices*). It uses about 200 MB of memory. It is WhatsApp Web in its own window, and LumiBar has no connection to WhatsApp or Meta.
+Turn on *LumiBar settings > Calendar & calls > WhatsApp in LumiBar*, press **Win + Shift + W**, and scan the QR code from your phone (*WhatsApp > Linked devices*). It uses about 200 MB of memory. It is WhatsApp Web in its own window, and LumiBar has no connection to WhatsApp or Meta.
 
 ## 7. Windows settings that help
 
@@ -93,9 +93,9 @@ Remove these entries if you uninstall LumiBar.
 
 Everything here is per person: nothing about your name, networks or accounts is in the app itself.
 
-**Settings.** Press **Win + Space** and type `lumibar settings`. Dock size, theme, shortcuts, reminders, battery limit and so on each have a switch.
+**Settings.** Press **Win + Space** and type `lumibar settings`. Dock size, theme, shortcuts, reminders, battery limit and so on each have a switch. Every page works from the keyboard: Tab moves, Space or Enter presses, Left and Right move a slider. *Appearance > Advanced > Reset the look* undoes your styling.
 
-**Modules.** *LumiBar settings > Customize* turns whole features off: music, clipboard history, notes, text from screen, phone tools, tiling, spotlight, meeting keys, Google login, charging animation and news. A module that is off never starts, and its shortcut goes back to Windows. Press *Restart now* to apply.
+**Modules.** *LumiBar settings > Customize > Modules* turns whole features off: music, clipboard history, notes, text from screen, phone tools, tiling, spotlight, meeting keys, Google login, charging animation and news. A module that is off never starts, and its shortcut goes back to Windows. Press *Restart now* to apply.
 
 **Your lists.** Press **Win + Space**, type `customize`, and edit the file that opens. Save it and the change applies, without a restart.
 
