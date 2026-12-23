@@ -42,7 +42,7 @@ Nobody in your call can see this card, not even when you share your entire scree
 \u{2022} Double-tap Right Alt hides the card";
 
 fn data(file: &str) -> PathBuf {
-    std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join(file)
+    crate::install::data_root("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join(file)
 }
 
 fn load() -> String {

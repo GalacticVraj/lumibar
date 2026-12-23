@@ -780,7 +780,7 @@ fn read_notif(n: &UserNotification) -> Option<Notif> {
 
 /// Windows doesn't let us read notifications: say where to allow it, once per install (UI thread).
 fn offer_access() {
-    let seen = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("notify-access-asked");
+    let seen = crate::install::data_root("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("notify-access-asked");
     if seen.exists() || island::is_quiet() {
         return; // (quiet: the card would be dropped; asked again in 30 s)
     }

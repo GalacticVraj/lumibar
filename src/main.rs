@@ -135,7 +135,7 @@ pub fn dlog(s: &str) {
 }
 
 fn log_path() -> std::path::PathBuf {
-    std::env::var_os("APPDATA").map(std::path::PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("lumibar.log")
+    crate::install::data_root("APPDATA").map(std::path::PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("lumibar.log")
 }
 
 /// Exit code asking the supervisor to relaunch immediately (e.g. after a GPU device reset).
@@ -178,7 +178,7 @@ fn main() {
     if let Some(i) = args.iter().position(|a| a == "--tune-admin") {
         std::process::exit(plugins::tune::admin_main(&args[i + 1..]));
     }
-    if args.iter().any(|a| a == "--install") {
+    if args.iter().any(|a| a == "--install") && !install::store() {
         if let Err(e) = install::install() {
             unsafe { MessageBoxW(None, &windows::core::HSTRING::from(format!("LumiBar could not be installed:\n{e}")), w!("LumiBar"), MB_ICONERROR) };
             std::process::exit(1);
@@ -189,10 +189,12 @@ fn main() {
         install::uninstall();
         return;
     }
-    if args.len() == 1 && install::offer() {
+    if args.len() == 1 && !install::store() && install::offer() {
         return;
     }
-    if std::env::args().any(|a| a == "--watch") {
+    // The Store starts us without arguments: supervise ourselves (the child is marked WATCHED).
+    let store_start = args.len() == 1 && install::store() && std::env::var_os("LUMIBAR_WATCHED").is_none();
+    if store_start || args.iter().any(|a| a == "--watch") {
         watch();
         return;
     }
@@ -297,7 +299,9 @@ fn main() {
             }
             std::thread::sleep(std::time::Duration::from_millis(100));
         };
-        install::migrate();
+        if !install::store() {
+            install::migrate();
+        }
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let _dq = CreateDispatcherQueueController(DispatcherQueueOptions {
             dwSize: std::mem::size_of::<DispatcherQueueOptions>() as u32,
@@ -322,6 +326,7 @@ fn run() -> windows::core::Result<()> {
         let _ = AddClipboardFormatListener(msg_win);
     }
     theme::init();
+    install::store_consent();
     motion::start_clock(on_frame);
     let mut app = app::App::new()?;
     APP.with(|a| a.set(&mut app as *mut app::App));

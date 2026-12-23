@@ -1331,7 +1331,7 @@ fn exam_today() -> bool {
 
 /// What has already been celebrated (so a restart doesn't celebrate twice).
 fn state_path() -> Option<std::path::PathBuf> {
-    std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join(crate::DATA_DIR).join("fun.json"))
+    crate::install::data_root("APPDATA").map(|a| std::path::PathBuf::from(a).join(crate::DATA_DIR).join("fun.json"))
 }
 fn load_state() -> serde_json::Value {
     state_path().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_else(|| serde_json::json!({}))

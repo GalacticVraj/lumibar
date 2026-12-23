@@ -39,7 +39,7 @@ pub(crate) fn host_of(s: &str) -> Option<String> {
 }
 
 fn file(host: &str) -> PathBuf {
-    std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("site-icons").join(host)
+    crate::install::data_root("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("site-icons").join(host)
 }
 
 /// The site's logo if it's cached; otherwise starts fetching it (the next call has it).

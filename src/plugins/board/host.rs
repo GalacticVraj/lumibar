@@ -394,7 +394,7 @@ fn edge_open(url: &str) {
     // ponytail: Edge takes DIPs here; dividing by this monitor's scale is right for a single
     // monitor and close enough across mixed-DPI ones.
     let d = |v: i32| (v as f64 / m.scale).round() as i32;
-    let data = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join(crate::DATA_DIR).join("board-edge");
+    let data = PathBuf::from(crate::install::data_root("LOCALAPPDATA").unwrap_or_default()).join(crate::DATA_DIR).join("board-edge");
     let child = std::process::Command::new(exe)
         .arg(format!("--app={url}"))
         .arg(format!("--window-size={},{}", d(w), d(h)))

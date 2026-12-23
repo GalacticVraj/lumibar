@@ -117,7 +117,7 @@ fn resume(k: &Kept, today: &str, now: i64) -> Session {
 }
 
 fn kept_path() -> PathBuf {
-    std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("focus.json")
+    crate::install::data_root("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("focus.json")
 }
 
 fn keep() {

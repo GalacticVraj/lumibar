@@ -276,7 +276,7 @@ pub(crate) fn session_pids(capture: bool) -> HashSet<u32> {
 }
 
 fn ignore_file() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join(crate::DATA_DIR).join("drain-ignore.json"))
+    crate::install::data_root("APPDATA").map(|a| PathBuf::from(a).join(crate::DATA_DIR).join("drain-ignore.json"))
 }
 
 fn ignored_list() -> Vec<String> {

@@ -1,4 +1,4 @@
-# Builds LumiBar. Usage: .\build.ps1 [release|check|test|run|debug|install|package]
+# Builds LumiBar. Usage: .\build.ps1 [release|check|test|run|debug|install|package|store]
 param([string]$mode = "release")
 $tc = "$env:USERPROFILE\.rustup\toolchains\stable-x86_64-pc-windows-gnu\lib\rustlib\x86_64-pc-windows-gnu\bin\self-contained"
 $env:Path = "$env:USERPROFILE\.cargo\bin;$tc;$env:Path"
@@ -34,6 +34,35 @@ switch ($mode) {
     Compress-Archive -Path "$dir\LumiBar.exe", "$dir\LumiBar Guide.html" -DestinationPath $zip -Force
     Write-Host "Package: $PSScriptRoot\$dir\LumiBar.exe"
     Write-Host "Zip:     $PSScriptRoot\$zip"
+  }
+  # dist\LumiBar-<version>.msix for the Microsoft Store (docs/STORE.md). Same exe as "package"; the
+  # Store signs it. Set store\identity.json first.
+  "store" {
+    $ErrorActionPreference = "Stop"
+    if (-not (Test-Path "$PSScriptRoot\store\AppxManifest.xml")) { throw "store\AppxManifest.xml is missing" }
+    cargo build --release; if ($LASTEXITCODE -ne 0) { break }
+    $sdk = "10.0.28000.3231"; $tools = "target\sdk-$sdk"
+    $appx = "$tools\bin\10.0.28000.0\x64\makeappx.exe"
+    if (-not (Test-Path $appx)) {
+      # Microsoft's packaging tool, from its own NuGet package.
+      Invoke-WebRequest "https://www.nuget.org/api/v2/package/Microsoft.Windows.SDK.BuildTools/$sdk" -OutFile "target\sdk.zip" -UseBasicParsing
+      Expand-Archive "target\sdk.zip" $tools -Force
+    }
+    $sig = Get-AuthenticodeSignature $appx
+    if ($sig.Status -ne "Valid" -or $sig.SignerCertificate.Subject -notlike "*O=Microsoft Corporation*") { throw "makeappx.exe isn't signed by Microsoft" }
+    $id = Get-Content store\identity.json -Raw | ConvertFrom-Json
+    $ver = ([regex]'(?m)^version = "([^"]+)"').Match((Get-Content Cargo.toml -Raw)).Groups[1].Value
+    $dir = "target\msix"; New-Item -ItemType Directory -Force "$dir\Assets" | Out-Null
+    Copy-Item $exe "$dir\LumiBar.exe" -Force
+    Copy-Item "store\Assets\*.png" "$dir\Assets" -Force
+    $x = Get-Content store\AppxManifest.xml -Raw
+    foreach ($k in "name", "publisher", "publisherDisplayName") { $x = $x.Replace("{$k}", [Security.SecurityElement]::Escape($id.$k)) }
+    [IO.File]::WriteAllText("$PSScriptRoot\$dir\AppxManifest.xml", $x.Replace("{version}", "$ver.0"))
+    New-Item -ItemType Directory -Force dist | Out-Null
+    & $appx pack /o /d $dir /p "dist\LumiBar-$ver.msix" | Select-Object -Last 3
+    if ($LASTEXITCODE -ne 0) { throw "makeappx failed" }
+    if ($id.publisher -like "CN=00000000*") { Write-Warning "store\identity.json still has placeholders: the Store will refuse this package." }
+    Write-Host "Store package: $PSScriptRoot\dist\LumiBar-$ver.msix"
   }
   default   { cargo build --release; if ($?) { Write-Host "Built: $PSScriptRoot\target\release\LumiBar.exe" } }
 }

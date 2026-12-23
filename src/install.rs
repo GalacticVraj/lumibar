@@ -15,6 +15,47 @@ const ARP_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Lumi
 const OLD_CRED: &str = "NexusOS/wifi/";
 const NEW_CRED: &str = "LumiBar/wifi/";
 
+/// Installed from the Microsoft Store: the package's family name.
+fn package() -> Option<&'static str> {
+    static P: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    P.get_or_init(|| Some(windows::ApplicationModel::Package::Current().ok()?.Id().ok()?.FamilyName().ok()?.to_string())).as_deref()
+}
+
+/// The Microsoft Store edition: the Store installs and updates it, and it leaves out what a Store
+/// app can't or mustn't do (registry tweaks, taking over File Explorer). LUMIBAR_STORE=1 shows
+/// that edition from an ordinary build.
+pub fn store() -> bool {
+    static S: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *S.get_or_init(|| package().is_some() || std::env::var_os("LUMIBAR_STORE").is_some())
+}
+
+/// The folder our data folder is in: %APPDATA% (or `var`). A Store app's writes there land in a
+/// private copy other apps can't open (Notepad, the browser), so it uses its own folder.
+pub fn data_root(var: &str) -> Option<std::ffi::OsString> {
+    match package() {
+        Some(p) => Some(env_dir("LOCALAPPDATA").join("Packages").join(p).join("LocalState").into_os_string()),
+        None => std::env::var_os(var),
+    }
+}
+
+/// First run of the Store edition: ask before changing how Windows looks and works.
+pub fn store_consent() {
+    if !store() || crate::theme::settings().first_run_done {
+        return;
+    }
+    let ask = |text: PCWSTR| unsafe { MessageBoxW(None, text, w!("LumiBar"), MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) == IDYES };
+    let replace = ask(w!("Use LumiBar in place of the Windows taskbar?\n\nWhile LumiBar is running it hides the taskbar, shows its own Alt+Tab, Task View and screenshot tool, and animates windows as they minimize. Everything goes back when you quit LumiBar.\n\nChoose No to keep Windows as it is. You can change this in LumiBar settings."));
+    let start = ask(w!("Start LumiBar when you sign in to Windows?\n\nYou can change this in LumiBar settings, or in Windows Settings > Apps > Startup."));
+    crate::theme::update(|s| set_consent(s, replace, start));
+}
+
+fn set_consent(s: &mut crate::theme::Settings, replace: bool, start: bool) {
+    (s.hide_taskbar, s.replace_alt_tab, s.replace_task_view, s.window_animations, s.prtsc_capture) = (replace, replace, replace, replace, replace);
+    s.start_with_windows = start;
+    s.share_safe = false; // changes the wallpaper while sharing: only when switched on
+    s.files_takeover = false;
+}
+
 fn env_dir(var: &str) -> PathBuf {
     std::env::var_os(var).map(PathBuf::from).unwrap_or_default()
 }
@@ -305,5 +346,20 @@ pub fn uninstall() {
             .spawn();
     } else {
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn store_edition_asks_first() {
+        let mut s = crate::theme::Settings::default();
+        set_consent(&mut s, false, false);
+        assert!(!(s.hide_taskbar || s.replace_alt_tab || s.replace_task_view || s.window_animations || s.prtsc_capture || s.start_with_windows || s.files_takeover || s.share_safe));
+        set_consent(&mut s, true, true);
+        assert!(s.hide_taskbar && s.start_with_windows && !s.files_takeover);
+        assert!(package().is_none() && data_root("APPDATA") == std::env::var_os("APPDATA"), "an ordinary build keeps %APPDATA%");
     }
 }

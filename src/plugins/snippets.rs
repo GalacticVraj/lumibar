@@ -88,7 +88,7 @@ thread_local! {
 }
 
 fn file() -> PathBuf {
-    std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("snippets.json")
+    crate::install::data_root("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("snippets.json")
 }
 
 fn seed() -> Vec<Snip> {

@@ -326,7 +326,7 @@ struct Duck {
 }
 
 fn duck_file() -> std::path::PathBuf {
-    std::env::var_os("APPDATA").map(std::path::PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("ducked.json")
+    crate::install::data_root("APPDATA").map(std::path::PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("ducked.json")
 }
 
 /// Playing render sessions on the default output, except `skip`'s family: (family, volume, level).

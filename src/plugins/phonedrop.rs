@@ -419,7 +419,7 @@ fn os_random(buf: &mut [u8]) -> bool {
 }
 
 fn seen_marker() -> PathBuf {
-    std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(".")).join(crate::DATA_DIR).join("phonedrop.seen")
+    crate::install::data_root("APPDATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(".")).join(crate::DATA_DIR).join("phonedrop.seen")
 }
 
 fn rx_dir() -> PathBuf {

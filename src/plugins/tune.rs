@@ -392,7 +392,7 @@ fn restore_knobs(b: &mut Backup, knobs: &[Knob]) -> bool {
 }
 
 fn backup_path() -> Option<std::path::PathBuf> {
-    std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join(crate::DATA_DIR).join("tune-backup.json"))
+    crate::install::data_root("APPDATA").map(|a| std::path::PathBuf::from(a).join(crate::DATA_DIR).join("tune-backup.json"))
 }
 
 thread_local! {
@@ -438,6 +438,10 @@ fn mark_pending(t: &'static Tweak) {
 
 /// Turn a tweak on or off. Admin tweaks start the elevated helper (Settings refreshes when it's done).
 pub fn toggle(id: &str, on: bool) {
+    // The Store edition leaves Windows' settings alone; these two are what Lumi Files itself shows.
+    if crate::install::store() && !matches!(id, "hidden_files" | "file_ext") {
+        return;
+    }
     let Some(t) = find(id) else { return };
     BLOCKED.with(|b| b.borrow_mut().remove(t.id));
     mark_pending(t);
@@ -476,6 +480,9 @@ fn helper_tokens(b: &mut Backup, t: &Tweak, on: bool) -> Vec<String> {
 
 /// Every Recommended tweak that isn't on yet. Returns how many changed.
 pub fn cleanse() -> usize {
+    if crate::install::store() {
+        return 0;
+    }
     let todo: Vec<&'static Tweak> = TWEAKS.iter().filter(|t| t.recommended && !needs_admin(t) && !is_on(t.id)).collect();
     with_backup(|b| {
         let mut done = Vec::new();
@@ -519,6 +526,9 @@ pub fn admin_todo() -> Vec<&'static str> {
 
 /// Turn every admin tweak on with one UAC prompt.
 pub fn admin_all() {
+    if crate::install::store() {
+        return;
+    }
     let ids = admin_todo();
     let tokens = with_backup(|b| {
         ids.iter().flat_map(|id| {
@@ -744,6 +754,9 @@ pub fn startup_on(key: &str) -> bool {
 
 /// Enable or disable a startup entry (all-users ones through the elevated helper).
 pub fn set_startup(key: &str, on: bool) {
+    if crate::install::store() {
+        return;
+    }
     let Some((tag, name)) = key.split_once(':') else { return };
     let Some(s) = src(tag) else { return };
     let path = format!(r"{SA}\{}", s.sa);
@@ -974,6 +987,9 @@ fn run_elevated(tokens: &[String]) -> &'static str {
 /// Restart Explorer (taskbar, Start, File Explorer) so Explorer-only tweaks apply. LumiBar sees
 /// TaskbarCreated afterwards and hides the new taskbar again.
 pub fn restart_explorer() {
+    if crate::install::store() {
+        return;
+    }
     PENDING.with(|p| p.borrow_mut().clear());
     std::thread::spawn(|| unsafe {
         let shell_up = || !GetShellWindow().is_invalid() || FindWindowW(w!("Shell_TrayWnd"), None).is_ok();

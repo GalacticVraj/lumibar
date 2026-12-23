@@ -86,7 +86,7 @@ fn parse(text: &str) -> Result<Custom, String> {
 }
 
 fn file() -> PathBuf {
-    std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("custom.json")
+    crate::install::data_root("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("custom.json")
 }
 
 static CACHE: Mutex<Option<(Option<SystemTime>, Arc<Custom>)>> = Mutex::new(None);

@@ -58,7 +58,7 @@ const ABS_AUTOHIDE: u32 = 1;
 /// The user's own taskbar state, on disk while ours is applied: a run that was killed must not
 /// make the next one take our auto-hide for the user's.
 fn state_file() -> std::path::PathBuf {
-    std::env::var_os("APPDATA").map(std::path::PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("taskbar.state")
+    crate::install::data_root("APPDATA").map(std::path::PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("taskbar.state")
 }
 fn saved_state() -> Option<u32> {
     std::fs::read_to_string(state_file()).ok()?.trim().parse().ok()
@@ -203,12 +203,37 @@ pub fn restore_all() {
 /// Start the installed LumiBar at sign-in or stop it. A copy run "just this once" from Downloads
 /// or a zip never adds itself.
 pub fn set_autostart(on: bool) {
+    if crate::install::store() {
+        std::thread::spawn(move || {
+            // Turned off in Windows' own Startup list: only the user can turn it on again there.
+            if startup_task(on).is_ok_and(|now| on && !now) {
+                crate::event::run_on_ui(|| crate::theme::update(|s| s.start_with_windows = false));
+            }
+        });
+        return;
+    }
     let exe = std::env::current_exe().ok().filter(|_| crate::install::installed());
     match (on, exe) {
         (true, Some(exe)) => set_run_key(Some(&exe)),
         (true, None) => {}
         (false, _) => set_run_key(None),
     }
+}
+
+/// The Store package's startup task (store/AppxManifest.xml). Returns whether it is on now.
+fn startup_task(on: bool) -> windows::core::Result<bool> {
+    use windows::ApplicationModel::{StartupTask, StartupTaskState};
+    unsafe {
+        let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
+    }
+    let t = StartupTask::GetAsync(&windows::core::HSTRING::from("LumiBarStart"))?.get()?;
+    let state = if on {
+        t.RequestEnableAsync()?.get()?
+    } else {
+        t.Disable()?;
+        t.State()?
+    };
+    Ok(state == StartupTaskState::Enabled || state == StartupTaskState::EnabledByPolicy)
 }
 
 /// Point the per-user Run entry at `exe` (started under the `--watch` supervisor so a crash is

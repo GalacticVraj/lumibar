@@ -52,7 +52,7 @@ pub fn start() {
         return;
     }
     // Tests keep off the real files and ports.
-    let dir = std::env::var_os("APPDATA").filter(|_| !cfg!(test)).map(|a| PathBuf::from(a).join(crate::DATA_DIR));
+    let dir = crate::install::data_root("APPDATA").filter(|_| !cfg!(test)).map(|a| PathBuf::from(a).join(crate::DATA_DIR));
     let saved: Option<u16> = dir.as_ref().and_then(|d| std::fs::read_to_string(d.join("files-port")).ok()).and_then(|s| s.trim().parse().ok()).filter(|&p| p != 0);
     let listener = if cfg!(test) { TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).ok() } else { listen_on(saved) };
     let Some(listener) = listener else { return };

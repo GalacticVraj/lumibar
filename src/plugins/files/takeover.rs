@@ -162,6 +162,7 @@ pub(super) fn target_of(parsing: &str) -> Option<String> {
 
 /// Turn the takeover on or off (the setting, LumiBar start and quit).
 pub fn set(on: bool) {
+    let on = on && !crate::install::store();
     ON.store(on, Ordering::Relaxed);
     crate::input::WIN_E.store(on, Ordering::Relaxed);
     if on {

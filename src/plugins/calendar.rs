@@ -158,7 +158,7 @@ pub fn set_opener(f: Rc<dyn Fn()>) {
 }
 
 fn data_path(name: &str) -> Option<std::path::PathBuf> {
-    std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join(crate::DATA_DIR).join(name))
+    crate::install::data_root("APPDATA").map(|a| std::path::PathBuf::from(a).join(crate::DATA_DIR).join(name))
 }
 
 fn read_json(name: &str) -> Vec<Appt> {

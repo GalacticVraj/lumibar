@@ -197,7 +197,7 @@ thread_local! {
 }
 
 fn water_path() -> std::path::PathBuf {
-    std::env::var_os("APPDATA").map(std::path::PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("water.json")
+    crate::install::data_root("APPDATA").map(std::path::PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("water.json")
 }
 
 fn today() -> String {

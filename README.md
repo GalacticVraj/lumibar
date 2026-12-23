@@ -77,6 +77,7 @@ Needs the Rust **GNU** toolchain (`rustup default stable-x86_64-pc-windows-gnu`)
 ```powershell
 .\build.ps1            # release build -> target\release\LumiBar.exe
 .\build.ps1 install    # build, install for this user and start
+.\build.ps1 store      # package for the Microsoft Store (docs/STORE.md)
 .\build.ps1 test       # unit tests
 .\build.ps1 package    # files for a release, in dist\
 ```

@@ -124,7 +124,7 @@ pub fn start() {
 }
 
 fn url_file() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join(crate::DATA_DIR).join("board.url"))
+    crate::install::data_root("APPDATA").map(|a| PathBuf::from(a).join(crate::DATA_DIR).join("board.url"))
 }
 
 fn serve(listener: TcpListener, sv: Arc<Server>) {

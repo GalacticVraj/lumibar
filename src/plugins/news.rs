@@ -379,7 +379,7 @@ fn active() -> bool {
 }
 
 fn shown_file() -> PathBuf {
-    std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("news-shown")
+    crate::install::data_root("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("news-shown")
 }
 
 pub fn show_now() {

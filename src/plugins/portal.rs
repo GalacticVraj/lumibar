@@ -83,7 +83,7 @@ pub(super) fn forget(ssid: &str) {
 type Hosts = std::collections::BTreeMap<String, Vec<String>>;
 
 fn hosts_file() -> std::path::PathBuf {
-    std::env::var_os("APPDATA").map(std::path::PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("wifi-hosts.json")
+    crate::install::data_root("APPDATA").map(std::path::PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("wifi-hosts.json")
 }
 fn hosts() -> Hosts {
     std::fs::read(hosts_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
@@ -869,7 +869,7 @@ pub(super) fn sign_in(ssid: &str, url: &str, user: &str, pass: &str) -> Attempt 
 /// %APPDATA%\LumiBar\portal-debug.html: the portal page (credentials redacted), so a handler
 /// can be tailored to it later. Overwritten each time.
 pub(super) fn save_debug(a: &Attempt, user: &str, pass: &str) {
-    if let Some(d) = std::env::var_os("APPDATA").map(|p| std::path::PathBuf::from(p).join(crate::DATA_DIR)) {
+    if let Some(d) = crate::install::data_root("APPDATA").map(|p| std::path::PathBuf::from(p).join(crate::DATA_DIR)) {
         let _ = std::fs::create_dir_all(&d);
         let _ = std::fs::write(d.join("portal-debug.html"), debug_dump(&a.url, &a.page, user, pass));
     }

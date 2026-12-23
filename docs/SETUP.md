@@ -87,6 +87,8 @@ To see progress and "Claude needs you" in the island, add this to `%USERPROFILE%
 }
 ```
 
+From the Microsoft Store, the path is `C:/Users/YOU/AppData/Local/Microsoft/WindowsApps/LumiBar.exe` instead.
+
 Remove these entries if you uninstall LumiBar.
 
 ## 9. Make it yours

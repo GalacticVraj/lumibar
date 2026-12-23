@@ -17,8 +17,15 @@ fn page(snippets: &Value, settings: &Value) -> String {
     if let Some(o) = s.as_object_mut() {
         o.retain(|k, _| !HIDDEN.contains(&k.as_str()));
     }
+    // The Store edition has no Windows tune-up and leaves File Explorer alone.
+    let text = if crate::install::store() {
+        let kept: Vec<&str> = PAGE.lines().filter(|l| !l.trim_start().starts_with("[\"tune\",")).collect();
+        kept.join("\n").replace(", › Productivity › Replace File Explorer", "")
+    } else {
+        PAGE.to_string()
+    };
     let js = |v: &Value| v.to_string().replace("</", "<\\/");
-    PAGE.replacen("/*SNIPPETS*/[]", &js(snippets), 1).replacen("/*SETTINGS*/{}", &js(&s), 1)
+    text.replacen("/*SNIPPETS*/[]", &js(snippets), 1).replacen("/*SETTINGS*/{}", &js(&s), 1)
 }
 
 const FILE: &str = "LumiBar Guide.html";
@@ -26,7 +33,7 @@ const FILE: &str = "LumiBar Guide.html";
 /// Write the guide (with today's snippets and settings) next to LumiBar.exe and into the data
 /// folder, so it can be opened from either folder too. Returns the data-folder copy.
 pub fn write() -> Option<std::path::PathBuf> {
-    let dir = std::env::var_os("APPDATA").map(std::path::PathBuf::from).unwrap_or_default().join(crate::DATA_DIR);
+    let dir = crate::install::data_root("APPDATA").map(std::path::PathBuf::from).unwrap_or_default().join(crate::DATA_DIR);
     let snippets = std::fs::read_to_string(dir.join("snippets.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Array(Vec::new()));
     let settings = serde_json::to_value(crate::theme::settings()).unwrap_or(Value::Null);
     let html = page(&snippets, &settings);

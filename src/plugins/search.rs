@@ -539,7 +539,7 @@ thread_local! {
 }
 
 fn rates_path() -> std::path::PathBuf {
-    std::env::var_os("APPDATA").map(std::path::PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("rates.json")
+    crate::install::data_root("APPDATA").map(std::path::PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("rates.json")
 }
 
 fn parse_rates(json: &str) -> Option<HashMap<String, f64>> {
@@ -979,7 +979,7 @@ fn command_rows(q: &str, palette: bool) -> Vec<(u32, Spec)> {
     let n = q.chars().count();
     if palette || n >= 2 {
         let min = if palette { 1 } else if n < 3 { 800 } else { 650 };
-        for (title, aliases, glyph, cmd) in COMMANDS.iter().filter(|c| super::on(cmd_module(c.3))) {
+        for (title, aliases, glyph, cmd) in COMMANDS.iter().filter(|c| super::on(cmd_module(c.3)) && !(crate::install::store() && matches!(c.3, Cmd::Theme(_)))) {
             let s = if q.is_empty() { 500 } else { cmd_score(q, title, aliases, palette) };
             if s >= min {
                 out.push((s, Spec { key: format!("c:{title}"), shape: Shape::Row, title: title.to_string(), detail: CMD_DETAIL.into(), icon: Icon::Glyph(glyph), act: Some(Act::Cmd(*cmd)) }));
@@ -2231,15 +2231,15 @@ mod tests {
         assert_eq!(top("shut").as_deref(), Some("Shut down"));
         assert_eq!(top("restart").as_deref(), Some("Restart"));
         assert_eq!(top("reboot").as_deref(), Some("Restart"));
-        assert_eq!(top("dark").as_deref(), Some("Dark mode"));
+        assert_eq!(top("dark").as_deref() == Some("Dark mode"), !crate::install::store());
         assert_eq!(top("wifi").as_deref(), Some("Wi-Fi settings"));
         assert_eq!(top("empty trash").as_deref(), Some("Empty Recycle Bin"));
         assert_eq!(top("ocr").as_deref(), Some("Copy text from screen"));
         assert!(command_rows("c", false).is_empty(), "one char never shows commands in mixed search");
         assert!(command_rows("zqxj", false).is_empty());
         assert!(command_rows("dkmd", false).is_empty(), "no fuzzy outside the palette");
-        assert_eq!(command_rows("dkmd", true).first().map(|r| r.1.title.as_str()), Some("Dark mode"));
-        assert_eq!(command_rows("", true).len(), COMMANDS.len(), "> alone lists every command");
+        assert_eq!(command_rows("dkmd", true).first().map(|r| r.1.title.as_str()) == Some("Dark mode"), !crate::install::store());
+        assert_eq!(command_rows("", true).len(), COMMANDS.len() - if crate::install::store() { 2 } else { 0 }, "> alone lists every command");
         assert!(matches!(command_rows("lock", false)[0].1.act, Some(Act::Cmd(Cmd::Lock))));
         assert_eq!(app_verb("quit chrome"), Some((false, "chrome")));
         assert_eq!(app_verb("force quit  edge "), Some((true, "edge")));

@@ -410,7 +410,7 @@ fn on_off(_: &Settings, on: bool) -> String {
 
 fn abilities() -> Vec<Ab> {
     use crate::plugins::{cleanup, drain, portal, tune};
-    vec![
+    let mut all = vec![
         Ab { name: "Eye breaks", icon: [".....", ".###.", "##.##", ".###.", "....."], blurb: "After a stretch of screen time, a calm card asks you to look 20 ft away for a few seconds, even over fullscreen video. Timing is in Settings, Wellbeing.", state: |s| s.eye_breaks, set: Some(|s, v| s.eye_breaks = v), status: |s, on| if on { format!("EVERY {} MIN", s.eye_interval_min) } else { "OFF".into() }, opts: vec![Opt::Flag("Gray screen during the break", |s| s.eye_gray, |s, v| s.eye_gray = v), Opt::Info(|| "Resets after 2 min away".into())] },
         Ab { name: "Calendar", icon: ["#####", "#...#", "#####", "#.#.#", "#####"], blurb: "A heads-up in the island before every event, with Join for calls. Add events by typing \u{201C}add \u{2026}\u{201D} in Win+Space.", state: |s| s.meeting_reminders, set: Some(|s, v| s.meeting_reminders = v), status: |_, on| if on { next_event().map(|(t, ..)| t.to_uppercase()).unwrap_or_else(|| "ON".into()) } else { "OFF".into() }, opts: vec![Opt::Lead, Opt::Go("Paste calendar link", Go::Act(Act::PasteFeed)), Opt::Go("Manage linked calendars", Go::Page(P_CALENDAR))] },
         Ab { name: "Claude Code", icon: ["#.#.#", ".###.", "#####", ".###.", "#.#.#"], blurb: "Shows what Claude is doing in the island. When it needs you, it chimes and pauses whatever is playing.", state: |s| s.claude_status, set: Some(|s, v| s.claude_status = v), status: |_, on| if !on { "OFF".into() } else if crate::plugins::claude::session().is_some() { "WORKING".into() } else { "IDLE".into() }, opts: vec![Opt::Flag("Pause media when it needs you", |s| s.claude_pause_media, |s, v| s.claude_pause_media = v)] },
@@ -424,7 +424,11 @@ fn abilities() -> Vec<Ab> {
         Ab { name: "Selection pill", icon: ["##.##", "..#..", "..#..", "..#..", "##.##"], blurb: "Select text anywhere and a small pill offers Search, Define, Copy and Send to phone.", state: |s| s.selection_actions, set: Some(|s, v| s.selection_actions = v), status: on_off, opts: vec![] },
         Ab { name: "Hot corners", icon: ["##.##", "#...#", ".....", "#...#", "##.##"], blurb: "Push the pointer into a screen corner to show the desktop, lock, search and more.", state: |s| s.hot_corners, set: Some(|s, v| s.hot_corners = v), status: on_off, opts: vec![Opt::Go("Choose what each corner does", Go::Page(page_with(Ctl::Corners)))] },
         Ab { name: "Tune-up", icon: ["#.#.#", "#.#.#", "###.#", "#.###", "#.#.#"], blurb: "Strips ads, suggestions and slow menus from Windows. Every change can be put back exactly.", state: |_| tune::cleansed() > 0, set: None, status: |_, _| match tune::cleansed() { 0 => "NOT CLEANSED".into(), n => format!("{n} TWEAKS") }, opts: vec![Opt::Go("Recommended cleanse / Undo", Go::Act(Act::TuneCleanse)), Opt::Go("Every tweak", Go::Page(P_TUNE))] },
-    ]
+    ];
+    if crate::install::store() {
+        all.pop(); // Tune-up, the last one
+    }
+    all
 }
 
 /// The next timed event today (or running now): (title, start, local "4:00 PM", end).

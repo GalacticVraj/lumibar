@@ -72,7 +72,7 @@ thread_local! {
 }
 
 fn path() -> PathBuf {
-    std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("screentime.json")
+    crate::install::data_root("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("screentime.json")
 }
 
 fn load() -> Store {

@@ -159,7 +159,7 @@ fn file_name(p: &str) -> String {
 }
 
 fn pins_path() -> PathBuf {
-    std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("clipboard-pins.json")
+    crate::install::data_root("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("clipboard-pins.json")
 }
 
 fn save_pins() {

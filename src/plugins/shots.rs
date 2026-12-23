@@ -36,7 +36,7 @@ fn now() -> u64 {
 }
 
 fn store_path() -> PathBuf {
-    std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("screenshot-expiry.json")
+    crate::install::data_root("APPDATA").map(PathBuf::from).unwrap_or_default().join(crate::DATA_DIR).join("screenshot-expiry.json")
 }
 
 /// File path → unix time it goes to the Recycle Bin.

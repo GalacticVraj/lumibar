@@ -327,7 +327,7 @@ thread_local! {
 }
 
 fn path() -> PathBuf {
-    let base = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+    let base = crate::install::data_root("APPDATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
     base.join(crate::DATA_DIR).join("settings.json")
 }
 

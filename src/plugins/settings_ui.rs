@@ -621,13 +621,21 @@ fn matches(q: &str, title: &str, desc: &str, page: &str) -> bool {
     q.split_whitespace().all(|w| hay.contains(&w.to_lowercase()))
 }
 
+/// Not in the Microsoft Store edition: the Tune-up page and replacing File Explorer.
+fn left_out(k: usize, r: &Row) -> bool {
+    crate::install::store() && (k == P_TUNE || matches!(r, Item(_, _, Ctl::Flag(F_FILES)) | Head("Files")))
+}
+fn page_hidden(k: usize) -> bool {
+    k == P_TUNE && crate::install::store()
+}
+
 /// (page, row) of every setting matching `q` (Advanced rows included; the toggle itself never).
 fn find(q: &str) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     for (k, pg) in PAGES.iter().enumerate() {
         for (j, r) in pg.rows.iter().enumerate() {
             if let Item(t, d, c) = r {
-                if *c == Ctl::More {
+                if *c == Ctl::More || left_out(k, r) {
                     continue;
                 }
                 if matches(q, t, d, pg.name) {
@@ -869,7 +877,7 @@ fn clamp_scroll(v: f64, content: f64, view: f64) -> f64 {
 }
 
 fn ignored_path() -> Option<std::path::PathBuf> {
-    std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join(crate::DATA_DIR).join("drain-ignore.json"))
+    crate::install::data_root("APPDATA").map(|a| std::path::PathBuf::from(a).join(crate::DATA_DIR).join("drain-ignore.json"))
 }
 
 fn ignored_list() -> Vec<String> {
@@ -2265,7 +2273,7 @@ impl Win {
 
     fn page_rows(k: usize) -> Vec<(&'static Row, bool)> {
         let rows = PAGES[k].rows;
-        rows[..shown(rows, is_open(k))].iter().map(|r| (r, false)).collect()
+        rows[..shown(rows, is_open(k))].iter().filter(|r| !left_out(k, r)).map(|r| (r, false)).collect()
     }
 
     fn build_pages(&mut self) {
@@ -2435,6 +2443,13 @@ impl Win {
         self.search_glyph.pos((sr.x + sd(12.0)) as f32, (sr.cy() - self.search_glyph.h as f64 / 2.0) as f32);
         self.place_search_text();
         for (i, n) in self.nav.iter_mut().enumerate() {
+            if page_hidden(i) {
+                for v in [&n.bg.visual, &n.glyph.visual, &n.name.visual] {
+                    v.visible(false);
+                }
+                continue;
+            }
+            let i = i - (0..i).filter(|&k| page_hidden(k)).count();
             let r = Rect::new(sd(10.0), sd(NAV_TOP) + i as f64 * sd(NAV_H + NAV_GAP), sd(SIDEBAR) - sd(20.0), sd(NAV_H));
             n.r = r;
             n.hit.rect = r;
@@ -2653,7 +2668,7 @@ impl Win {
         if self.hand.active() {
             self.set_hand(false);
         }
-        if k == self.page || k > RESULTS {
+        if k == self.page || k > RESULTS || page_hidden(k) {
             return;
         }
         if let Some(old) = self.prev.take() {
@@ -2881,8 +2896,8 @@ impl Win {
                 self.query.pop();
                 self.on_query();
             }
-            0x26 if self.query.is_empty() && self.page > 0 && self.page < PAGES.len() => self.select(self.page - 1),
-            0x28 if self.query.is_empty() && self.page + 1 < PAGES.len() => self.select(self.page + 1),
+            0x26 if self.query.is_empty() && self.page > 0 && self.page < PAGES.len() => self.select(self.page - 1 - page_hidden(self.page - 1) as usize),
+            0x28 if self.query.is_empty() && self.page + 1 < PAGES.len() => self.select(self.page + 1 + page_hidden(self.page + 1) as usize),
             0x09 => self.step_focus(unsafe { windows::Win32::UI::Input::KeyboardAndMouse::GetKeyState(0x10) } < 0),
             0x0D => self.press_focus(),
             0x20 if self.query.is_empty() => self.press_focus(),

@@ -63,7 +63,7 @@ fn answer(r: Result<ICoreWebView2Environment>) {
 fn create() -> Result<()> {
     let dll = client_dll().ok_or_else(|| Error::new(E_NOINTERFACE, "WebView2 runtime not found"))?;
     #[cfg(not(test))]
-    let data = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join(crate::DATA_DIR).join("WebView2");
+    let data = PathBuf::from(crate::install::data_root("LOCALAPPDATA").unwrap_or_default()).join(crate::DATA_DIR).join("WebView2");
     // Tests get their own folder: two processes can't share one while either is starting or
     // stopping its browser (0x8007139F), and the installed LumiBar is usually running.
     #[cfg(test)]
