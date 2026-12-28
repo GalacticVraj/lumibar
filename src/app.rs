@@ -128,7 +128,11 @@ impl App {
                     self.applied = None;
                     self.apply_system();
                 }
-                TIMER_TRIM if !motion::frames_running() => {
+                // Something is moving: try again shortly.
+                TIMER_TRIM if motion::frames_running() => win::set_timer(TIMER_TRIM, 10_000),
+                TIMER_TRIM => {
+                    win::set_timer(TIMER_TRIM, 5 * 60_000);
+                    self.ghosts.expire();
                     let before = plugins::files::api::memory().0;
                     if !crate::sheet::is_open("search") {
                         plugins::search::drop_icons();

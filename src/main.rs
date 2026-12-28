@@ -123,7 +123,15 @@ pub fn dlog(s: &str) {
     use std::io::Write;
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     // Or a file %APPDATA%\LumiBar\debug.on (survives restarts by the watchdog).
-    if !*ON.get_or_init(|| std::env::var_os("LUMIBAR_DEBUG").is_some() || log_path().with_file_name("debug.on").exists()) {
+    if !*ON.get_or_init(|| {
+        let on = std::env::var_os("LUMIBAR_DEBUG").is_some() || log_path().with_file_name("debug.on").exists();
+        // Kept small: past 2 MB it starts over (the last one stays as debug.old.log).
+        let p = log_path().with_file_name("debug.log");
+        if on && std::fs::metadata(&p).is_ok_and(|m| m.len() > 2_000_000) {
+            let _ = std::fs::rename(&p, p.with_file_name("debug.old.log"));
+        }
+        on
+    }) {
         return;
     }
     let p = log_path().with_file_name("debug.log");

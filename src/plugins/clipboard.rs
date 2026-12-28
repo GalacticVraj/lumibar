@@ -6,6 +6,7 @@
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 
 use windows::core::HSTRING;
 use windows::Win32::Foundation::{BOOL, HANDLE, HGLOBAL, POINT};
@@ -42,9 +43,55 @@ const CF_HDROP: u32 = 15;
 
 enum Kind {
     Text(String),
-    /// Raw CF_DIB bytes (for re-pasting) + a small thumbnail.
-    Image { dib: Vec<u8>, thumb: Option<IWICBitmapSource> },
+    /// CF_DIB bytes (for re-pasting) + a small thumbnail.
+    Image { dib: Arc<Mutex<Blob>>, thumb: Option<IWICBitmapSource> },
     Files(Vec<String>),
+}
+
+/// Image bytes, compressed soon after the copy: a full-screen capture is 16 MB raw, and the
+/// history keeps up to 30.
+struct Blob {
+    bytes: Vec<u8>,
+    /// The raw size, once `bytes` is compressed.
+    raw: Option<usize>,
+}
+
+impl Blob {
+    /// Lossless; stays raw if Windows can't make it smaller.
+    fn pack(&mut self) {
+        use windows::Win32::Storage::Compression::*;
+        if self.raw.is_some() {
+            return;
+        }
+        let mut out = vec![0u8; self.bytes.len()];
+        let mut n = 0;
+        unsafe {
+            let mut h = COMPRESSOR_HANDLE::default();
+            if CreateCompressor(COMPRESS_ALGORITHM_XPRESS_HUFF, None, &mut h).is_err() {
+                return;
+            }
+            let ok = Compress(h, Some(self.bytes.as_ptr() as _), self.bytes.len(), Some(out.as_mut_ptr() as _), out.len(), &mut n).is_ok();
+            let _ = CloseCompressor(h);
+            if !ok {
+                return;
+            }
+        }
+        self.raw = Some(self.bytes.len());
+        self.bytes = out[..n].to_vec();
+    }
+    fn unpacked(&self) -> Option<Vec<u8>> {
+        use windows::Win32::Storage::Compression::*;
+        let Some(raw) = self.raw else { return Some(self.bytes.clone()) };
+        let mut out = vec![0u8; raw];
+        unsafe {
+            let mut h = DECOMPRESSOR_HANDLE::default();
+            CreateDecompressor(COMPRESS_ALGORITHM_XPRESS_HUFF, None, &mut h).ok()?;
+            let r = Decompress(h, Some(self.bytes.as_ptr() as _), self.bytes.len(), Some(out.as_mut_ptr() as _), raw, None);
+            let _ = CloseDecompressor(h);
+            r.ok()?;
+        }
+        Some(out)
+    }
 }
 
 struct Entry {
@@ -70,7 +117,7 @@ impl Entry {
     /// Memory held: image bytes, or the text plus its lower-cased search copy.
     fn bytes(&self) -> usize {
         match &self.kind {
-            Kind::Image { dib, .. } => dib.len(),
+            Kind::Image { dib, .. } => dib.lock().unwrap().bytes.len(),
             Kind::Text(t) => t.len() + self.search.len(),
             Kind::Files(_) => 0,
         }
@@ -260,7 +307,7 @@ fn read_clipboard() -> Read {
             }
             if IsClipboardFormatAvailable(CF_DIB).is_ok() {
                 let Some(dib) = GetClipboardData(CF_DIB).ok().and_then(|h| global_bytes(h)) else { return Read::Skip };
-                return Read::Got(Entry { kind: Kind::Image { dib, thumb: None }, pinned: false, preview: "Image".into(), search: "image".into() });
+                return Read::Got(Entry { kind: Kind::Image { dib: Arc::new(Mutex::new(Blob { bytes: dib, raw: None })), thumb: None }, pinned: false, preview: "Image".into(), search: "image".into() });
             }
             Read::Skip
         })();
@@ -326,6 +373,14 @@ unsafe fn alloc_global(bytes: &[u8]) -> Option<HANDLE> {
 
 /// Put an entry back on the clipboard (marked as our own write).
 fn write_clipboard(kind: &Kind) -> bool {
+    // Unpacked first: if that fails, what's on the clipboard now stays.
+    let image = match kind {
+        Kind::Image { dib, .. } => match dib.lock().unwrap().unpacked() {
+            Some(b) => b,
+            None => return false,
+        },
+        _ => Vec::new(),
+    };
     unsafe {
         if OpenClipboard(win::msg_hwnd()).is_err() {
             return false;
@@ -336,7 +391,7 @@ fn write_clipboard(kind: &Kind) -> bool {
                 let w: Vec<u16> = t.encode_utf16().chain(Some(0)).collect();
                 (CF_UNICODETEXT, std::slice::from_raw_parts(w.as_ptr() as *const u8, w.len() * 2).to_vec())
             }
-            Kind::Image { dib, .. } => (CF_DIB, dib.clone()),
+            Kind::Image { .. } => (CF_DIB, image),
             Kind::Files(paths) => {
                 // DROPFILES header + double-null-terminated wide paths.
                 let df = DROPFILES { pFiles: std::mem::size_of::<DROPFILES>() as u32, pt: POINT::default(), fNC: BOOL(0), fWide: BOOL(1) };
@@ -736,7 +791,10 @@ impl Clipboard {
             }
             Read::Skip => {}
             Read::Got(mut e) => {
+                let mut pack = None;
                 if let Kind::Image { dib, thumb } = &mut e.kind {
+                    pack = Some(dib.clone());
+                    let dib = &dib.lock().unwrap().bytes;
                     *thumb = dib_thumbnail(dib);
                     // A screen capture: if Snipping Tool doesn't also save it, LumiBar will.
                     if from_snipping_tool() {
@@ -754,6 +812,9 @@ impl Clipboard {
                 // A calendar link: offer to add it instead of the "Copied" toast.
                 let offered = matches!(&e.kind, Kind::Text(t) if super::calendar::offer_feed(t));
                 HIST.with(|h| h.borrow_mut().push(e));
+                if let Some(b) = pack {
+                    std::thread::spawn(move || b.lock().unwrap().pack());
+                }
                 if offered {
                     return;
                 }
@@ -845,6 +906,21 @@ mod tests {
         assert_eq!(h.items.iter().filter(|e| !e.pinned).count(), MAX_UNPINNED);
         assert!(h.items.iter().any(|e| e.pinned), "pins are never evicted");
         assert_eq!(h.pinned_texts(), vec!["b".to_string()]);
+    }
+
+    #[test]
+    fn images_are_kept_small_and_paste_back_exactly() {
+        // Screen-like: flat areas with some detail.
+        let raw: Vec<u8> = (0..4_000_000u32).map(|i| if i % 4000 < 3600 { 0xF0 } else { (i * 31 % 251) as u8 }).collect();
+        let mut b = Blob { bytes: raw.clone(), raw: None };
+        b.pack();
+        assert!(b.bytes.len() < raw.len() / 4, "{} of {}", b.bytes.len(), raw.len());
+        b.pack(); // twice is harmless
+        assert!(b.unpacked().unwrap() == raw, "the same bytes come back");
+        // Too small to shrink: kept as it is.
+        let mut tiny = Blob { bytes: vec![1, 2, 3], raw: None };
+        tiny.pack();
+        assert_eq!(tiny.unpacked().unwrap(), vec![1, 2, 3]);
     }
 
     #[test]

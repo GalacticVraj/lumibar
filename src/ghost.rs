@@ -304,6 +304,11 @@ impl Ghosts {
         if !self.snapshots.contains_key(&h) {
             transitions(hw, true);
         }
+        self.expire();
+    }
+
+    /// Drop pictures of windows that never closed (each holds a window-sized image).
+    pub fn expire(&mut self) {
         let root = self.root.clone();
         self.snapshots.retain(|&h, s| {
             let keep = s.at.elapsed().as_secs_f64() < 5.0;
@@ -367,6 +372,9 @@ impl Ghosts {
         let Some(snap) = self.snapshots.remove(&h) else { return };
         if snap.at.elapsed().as_secs_f64() <= 4.0 {
             self.dust(h, snap, dock);
+        } else {
+            remove(&self.root, &snap.layer); // too old to play, and its picture must go too
+            transitions(win::hwnd_of(h), true);
         }
     }
 
