@@ -162,19 +162,15 @@ fn data_path(name: &str) -> Option<std::path::PathBuf> {
 }
 
 fn read_json(name: &str) -> Vec<Appt> {
-    data_path(name).and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+    let Some(p) = data_path(name) else { return Vec::new() };
+    // One that can't be read is kept aside: the next save would replace it.
+    let text = super::snippets::read_or_aside(&p, |t| serde_json::from_str::<Vec<Appt>>(t).is_ok());
+    text.and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
 }
 
 fn write_json(name: &str, v: &[Appt]) {
-    let Some(p) = data_path(name) else { return };
-    if let Some(d) = p.parent() {
-        let _ = std::fs::create_dir_all(d);
-    }
-    if let Ok(j) = serde_json::to_string(v) {
-        let tmp = p.with_extension("tmp");
-        if std::fs::write(&tmp, j).is_ok() {
-            let _ = std::fs::rename(&tmp, &p);
-        }
+    if let (Some(p), Ok(j)) = (data_path(name), serde_json::to_string(v)) {
+        let _ = crate::theme::write_atomic(&p, j.as_bytes());
     }
 }
 
@@ -1257,7 +1253,7 @@ pub fn describe(d: &Draft, now: i64) -> String {
 }
 
 /// Numeric dates read day-first unless Windows is set to month/day/year (iDate = 0).
-fn dmy() -> bool {
+pub(super) fn dmy() -> bool {
     use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
     let mut buf = [0u16; 4];
     let mut n = 8u32;
@@ -1272,6 +1268,16 @@ pub fn quick(q: &str) -> Option<(Draft, String)> {
         let s = describe(&d, now);
         (d, s)
     })
+}
+
+/// The dashboard's add box: like `quick`, without needing "add" in front. Something with a time is
+/// an event; without one it's a task ("pay rent friday").
+pub(crate) fn quick_free(q: &str) -> Option<(Draft, String)> {
+    let first = q.split_whitespace().next()?.to_lowercase();
+    if ["add", "todo", "remind"].contains(&first.as_str()) {
+        return quick(q);
+    }
+    quick(&format!("add {q}")).filter(|(d, _)| !d.all_day).or_else(|| quick(&format!("todo {q}")))
 }
 
 // ───────────────────────────── tray calendar card ─────────────────────────────
@@ -2575,7 +2581,7 @@ pub(crate) fn b64_decode(s: &str) -> Option<Vec<u8>> {
 }
 
 /// Standard base64 without padding (how Google writes calendar ids in its URLs).
-fn b64_encode(b: &[u8]) -> String {
+pub(super) fn b64_encode(b: &[u8]) -> String {
     let mut out = String::new();
     for ch in b.chunks(3) {
         let n = ch.iter().enumerate().fold(0u32, |a, (i, &x)| a | (x as u32) << (16 - 8 * i));
@@ -3017,6 +3023,10 @@ BEGIN:VEVENT\r\nDTSTART:20300101T000000Z\r\nSUMMARY:Far away\r\nEND:VEVENT\r\nEN
         assert_eq!(p("add party dec 3").unwrap().start, at(2026, 12, 3, 0, 0));
         assert_eq!(p("add party 3rd december 8pm").unwrap().start, at(2026, 12, 3, 20, 0));
         assert_eq!(p("add trip 3/12").unwrap().start, at(2026, 12, 3, 0, 0), "d/m");
+        // The dashboard's add box: a time makes an event, no time a task.
+        assert!(quick_free("lunch tomorrow 1pm").is_some_and(|(d, _)| !d.task && !d.all_day && d.title == "Lunch"));
+        assert!(quick_free("pay rent friday").is_some_and(|(d, _)| d.task && d.title == "Pay rent"));
+        assert!(quick_free("todo call mom at 5pm").is_some_and(|(d, _)| d.task) && quick_free(" ").is_none() && quick_free("tomorrow").is_none());
         assert_eq!(parse_quick("add trip 3/12", now, false).unwrap().start, at(2027, 3, 12, 0, 0), "m/d, past → next year");
         assert_eq!(p("add jan 5 kickoff").unwrap().start, at(2027, 1, 5, 0, 0));
         assert_eq!(p("add noon walk").unwrap().start, at(2026, 11, 18, 12, 0));

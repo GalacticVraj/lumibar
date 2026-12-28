@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "now": 1763544960,
-  "settings": {
+  "settings": {"board_style": "sky", "board_motion": "full", 
     "preset": "Vision Glass",
     "blur": 1.0,
     "transparency": 0.55,
@@ -160,15 +160,56 @@
         "title": "CN Exam",
         "start": 1763548200,
         "end": 1763551800,
+        "all_day": false,
+        "id": 0,
+        "task": false,
+        "done": false,
         "location": "Room 204",
+        "link": ""
+      },
+      {
+        "title": "Pay hostel fees",
+        "start": 1763541360,
+        "end": 1763548560,
+        "all_day": true,
+        "id": 3,
+        "task": true,
+        "done": false,
+        "location": "",
+        "link": ""
+      },
+      {
+        "title": "Print lab record",
+        "start": 1763541360,
+        "end": 1763548560,
+        "all_day": true,
+        "id": 4,
+        "task": true,
+        "done": true,
+        "location": "",
         "link": ""
       },
       {
         "title": "Club meeting",
         "start": 1763557200,
         "end": 1763560800,
+        "all_day": false,
+        "id": 0,
+        "task": false,
+        "done": false,
         "location": "",
         "link": "https://meet.google.com/abc-defg-hij"
+      },
+      {
+        "title": "Project review",
+        "start": 1763634960,
+        "end": 1763638560,
+        "all_day": false,
+        "id": 0,
+        "task": false,
+        "done": false,
+        "location": "Lab 3",
+        "link": ""
       }
     ]
   },
@@ -403,5 +444,27 @@
   "lumibar": {
     "uptime_secs": 273600,
     "hooks_connected": true
-  }
+  },
+  "theme": {
+    "dark": true,
+    "accent": "#8AB4FF"
+  },
+  "recent_files": [
+    {
+      "path": "C:\\Projects\\Lantern\\Final report.docx",
+      "icon": ""
+    },
+    {
+      "path": "C:\\Users\\you\\Downloads\\Unit 4 notes.pdf",
+      "icon": ""
+    },
+    {
+      "path": "C:\\Users\\you\\Documents\\Budget.xlsx",
+      "icon": ""
+    },
+    {
+      "path": "C:\\Users\\you\\Pictures\\Poster draft.png",
+      "icon": ""
+    }
+  ]
 }

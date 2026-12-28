@@ -9,7 +9,7 @@ Open *LumiBar settings > Customize* and click **Change**, or press **Win + Space
 | Type | What it does |
 |---|---|
 | `my name Priya` | Used in the greeting, on your birthday, and to notice when someone says your name on a call |
-| `my birthday 21 july` | Balloons on the day |
+| `my birthday 21 july` (or `21/7/2006`) | Balloons on the day |
 | `my greeting Namaste` | Your own words, taking turns with "Good Morning" |
 
 `my name none` clears it (the same works for the others).

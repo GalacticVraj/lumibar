@@ -293,8 +293,7 @@ fn ignore(name: &str) {
 
 fn save_ignored(list: &[String]) {
     if let (Some(p), Ok(json)) = (ignore_file(), serde_json::to_string_pretty(list)) {
-        let _ = p.parent().map(std::fs::create_dir_all);
-        let _ = std::fs::write(p, json);
+        let _ = crate::theme::write_atomic(&p, json.as_bytes());
     }
 }
 

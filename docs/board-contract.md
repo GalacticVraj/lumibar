@@ -2,7 +2,7 @@
 
 The new Settings **board** replaces the old Settings window. It holds every LumiBar setting plus a daily hub. Four parts are built in parallel against this contract. Change it only through the integrator.
 
-The approved design is `assets/board/design-reference.dc.html`, a mockup with sample data. Its look, layout, controls and animations are the spec. Its data is not.
+The page is `assets/board/index.html`. It draws the same day and the same controls in six designs (`STYLES`): Sky, Analog, Digital, Swiss, Maximalism and Minimalism. The Style button on the page picks one and saves it as `board_style`; `board_motion` (`full` or `calm`) turns the moving parts on or off. `assets/board/design-reference.dc.html` is the mockup of the first version, kept for history. The page also reads `theme` (`{dark, accent}`), `recent_files` (`[{path, icon}]`, icon a data URL) and, on events, `all_day`, `id`, `task` and `done`.
 
 ## Parts and file ownership
 
@@ -146,6 +146,9 @@ Use real data where LumiBar has it. Where it doesn't (`health_pct`, `ping_ms`, `
 | `clean_up` | The clean-up action (`cleanup.rs`) |
 | `close_app {name}` | Close an app |
 | `ignore_app {name}` / `unignore_app {name}` | Add or remove an ignored app |
+| `quick_add {text}` | Add an event or task from words ("lunch tomorrow 1pm"). A dry run answers with what it understood |
+| `task_done {id}` | Tick or untick a task |
+| `open_file {path}` | Open a file from `recent_files` (no other path) |
 | `calendar_paste_link` | Same as the old Act::PasteFeed. Result: its note text |
 | `calendar_remove {index}` | Remove a linked calendar |
 | `calendar_connect_google` | Same as the old Act::OpenGoogle |

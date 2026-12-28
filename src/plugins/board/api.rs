@@ -84,7 +84,7 @@ const RANGES: [(&str, f64, f64); 14] = [
     ("guard_threshold_gb", 0.5, 8.0),
 ];
 const LOCKED: [&str; 6] = ["calendars", "workspaces", "pinned", "first_run_done", "places", "modules_off"];
-const CHOICES: [(&str, &[&str]); 3] = [("claude_ask", &["pause", "chime", "silent"]), ("notify_hold", &["busy", "never"]), ("selection_mode", &["all", "min"])];
+const CHOICES: [(&str, &[&str]); 5] = [("board_style", &["sky", "analog", "digital", "swiss", "maximal", "minimal"]), ("board_motion", &["full", "calm"]), ("claude_ask", &["pause", "chime", "silent"]), ("notify_hold", &["busy", "never"]), ("selection_mode", &["all", "min"])];
 
 // ───────────────────────────── lifecycle ─────────────────────────────
 
@@ -512,6 +512,9 @@ enum Act {
     Bluetooth(bool),
     ScreenTime,
     Workspaces,
+    QuickAdd(String),
+    TaskDone(u64),
+    OpenFile(String),
 }
 
 impl Describe for Act {
@@ -541,6 +544,10 @@ impl Describe for Act {
             Act::Bluetooth(on) => format!("turn Bluetooth {}", if *on { "on" } else { "off" }),
             Act::ScreenTime => "open the Screen time sheet".into(),
             Act::Workspaces => "open Focus & workspaces".into(),
+            // Shown under the add box while typing (a dry run).
+            Act::QuickAdd(t) => calendar::quick_free(t).map(|(d, when)| format!("{} \u{00B7} {when}", d.title)).unwrap_or_default(),
+            Act::TaskDone(id) => format!("tick or untick task {id}"),
+            Act::OpenFile(p) => format!("open {p}"),
         }
     }
     fn ends_app(&self) -> bool {
@@ -551,6 +558,9 @@ impl Describe for Act {
             Act::WifiForget if portal::saved().is_none() => Err("No saved Wi-Fi sign-in".into()),
             Act::CloseApp(n) if !drain::snapshot().iter().any(|p| p.2 == n.to_lowercase()) => Err(format!("{n} isn't running")),
             Act::ClaudeOpen(k) if !claude::known(k, false) => Err(format!("No Claude session or folder for {k}")),
+            Act::QuickAdd(t) if calendar::quick_free(t).is_none() => Err("Say what it is, like \u{201C}lunch tomorrow 1pm\u{201D}".into()),
+            // Only what the page was shown: never any path.
+            Act::OpenFile(p) if !RECENT.lock().unwrap().1.as_ref().is_some_and(|l| l.iter().any(|f| f.0 == *p)) => Err("That file isn't in the recent list".into()),
             Act::ClaudeNew(k) if !claude::known(k, true) => Err(format!("No folder for {k}")),
             // UI thread busy: let it through, act_ui checks again.
             Act::CalendarRemove(i) => match on_ui(|| theme::settings().calendars.len()) {
@@ -594,6 +604,9 @@ fn parse_act(name: &str, args: &Value) -> Result<Act, String> {
         "open_old_settings" => Act::OldSettings,
         "screentime_open" => Act::ScreenTime,
         "workspaces_open" => Act::Workspaces,
+        "quick_add" => Act::QuickAdd(arg_str(args, "text")?.chars().take(200).collect()),
+        "task_done" => Act::TaskDone(args.get("id").and_then(Value::as_u64).filter(|id| *id > 0).ok_or("needs args.id")?),
+        "open_file" => Act::OpenFile(arg_str(args, "path")?),
         "bluetooth_set" => Act::Bluetooth(args.get("on").and_then(Value::as_bool).ok_or("needs args.on (true or false)")?),
         "open_url" => {
             let u = arg_str(args, "url")?;
@@ -704,6 +717,16 @@ fn act_ui(a: Act) -> Result<Value, String> {
         // No explicit hide: hiding the board first hands focus to the app below, and typing in
         // the workspace name goes there. The board hides itself once LumiBar takes focus.
         Act::Workspaces => focus::open_hub(),
+        Act::QuickAdd(t) => match calendar::quick_free(&t) {
+            Some((d, _)) => calendar::add_draft(d),
+            None => return Err("Couldn't read that".into()),
+        },
+        Act::TaskDone(id) => calendar::toggle_done(id),
+        Act::OpenFile(p) => {
+            if !crate::apps::launch(&p) {
+                return Err("Windows couldn't open that file".into());
+            }
+        }
         Act::OpenUrl(u) => {
             crate::apps::launch(&u);
         }
@@ -724,6 +747,13 @@ type Cached<T> = Mutex<(Option<Instant>, Option<T>, bool)>;
 static JUNK: Cached<u64> = Mutex::new((None, None, false));
 /// (key, name, on, all-users) of every startup app.
 static STARTUP: Cached<Vec<(String, String, bool, bool)>> = Mutex::new((None, None, false));
+/// (path, icon as a data URL) of the files opened last.
+static RECENT: Cached<Vec<(String, String)>> = Mutex::new((None, None, false));
+
+fn recent_list() -> Vec<(String, String)> {
+    let icon = |png: Vec<u8>| format!("data:image/png;base64,{}", calendar::b64_encode(&png));
+    super::super::files::shell::recent_with_icons(8).into_iter().map(|(p, png)| (p, png.map(icon).unwrap_or_default())).collect()
+}
 
 fn cached<T: Clone + Send + 'static>(c: &'static Cached<T>, max_age: Duration, f: fn() -> T) -> Option<T> {
     let mut g = c.lock().unwrap();
@@ -789,15 +819,17 @@ fn ui_state() -> Value {
     let today0 = calendar::local_to_utc(calendar::utc_to_local(now).div_euclid(DAY) * DAY);
     let events: Vec<Value> = calendar::all()
         .into_iter()
-        .filter(|a| a.end.max(a.start + 1) > today0 && a.start < now + 7 * DAY && !(a.task && a.done))
+        .filter(|a| a.end.max(a.start + 1) > today0 && a.start < now + 7 * DAY && !(a.task && a.done && a.start >= today0 + DAY))
         .take(50)
-        .map(|a| json!({ "title": a.title, "start": a.start, "end": a.end, "all_day": a.all_day, "location": a.location, "link": a.link }))
+        .map(|a| json!({ "title": a.title, "start": a.start, "end": a.end, "all_day": a.all_day, "id": a.id, "task": a.task, "done": a.done, "location": a.location, "link": a.link }))
         .collect();
 
     let (total, yesterday, top, hours) = screentime::summary();
+    let p = theme::palette();
 
     json!({
         "settings": settings,
+        "theme": { "dark": p.dark, "accent": format!("#{:02X}{:02X}{:02X}", p.accent.R, p.accent.G, p.accent.B) },
         "health_pct": super::super::battery::health().map(|h| h.pct),
         "calendar": { "events": events },
         "screentime": { "total_ms": total, "yesterday_ms": yesterday, "top": top.into_iter().take(8).map(|(app, ms)| json!({ "app": app, "ms": ms })).collect::<Vec<_>>(), "hours": (hours.len() == 24).then_some(hours) },
@@ -842,6 +874,8 @@ fn state() -> Value {
         "prompts_today": prompts,
         "recent_projects": claude::recent().into_iter().map(|(name, dir)| json!({ "name": name, "dir": dir })).collect::<Vec<_>>(),
     }));
+    let recent = cached(&RECENT, Duration::from_secs(20), recent_list);
+    o.insert("recent_files".into(), json!(recent.map(|l| l.into_iter().map(|(path, icon)| json!({ "path": path, "icon": icon })).collect::<Vec<_>>())));
     o.insert("heavy".into(), json!(drain::heavy()));
     o.insert("ignored_apps".into(), json!(drain::ignored()));
     o.insert("notifications".into(), json!({ "today": n_today, "held": held, "by_app": by_app.into_iter().map(|(app, count)| json!({ "app": app, "count": count })).collect::<Vec<_>>() }));
@@ -916,6 +950,7 @@ mod tests {
         assert!(set("quiet", json!(1)).is_err());
         assert_eq!(set("claude_ask", json!("chime")), Ok(SetOp::Field("claude_ask".into(), json!("chime"))));
         assert!(set("claude_ask", json!("loud")).is_err());
+        assert!(set("board_style", json!("analog")).is_ok() && set("board_style", json!("brutal")).is_err() && set("board_motion", json!("calm")).is_ok());
         for k in ["calendars", "workspaces", "pinned", "first_run_done", "nope"] {
             assert!(set(k, json!(true)).is_err(), "{k}");
         }
@@ -967,6 +1002,12 @@ mod tests {
         for bad in ["http://example.com", "file:///C:/x", "javascript:alert(1)", "https://a b"] {
             assert!(parse_act("open_url", &json!({ "url": bad })).is_err(), "{bad}");
         }
+        // The dashboard's add box, ticking a task, opening a recent file (only one it was shown).
+        let add = parse_act("quick_add", &json!({ "text": "lunch tomorrow 1pm" })).unwrap();
+        assert!(add.check().is_ok() && add.describe().starts_with("Lunch \u{00B7} Tomorrow 1:00 PM"), "{}", add.describe());
+        assert!(parse_act("quick_add", &json!({ "text": "  " })).is_err());
+        assert!(parse_act("task_done", &json!({ "id": 0 })).is_err() && parse_act("task_done", &json!({ "id": 3 })) == Ok(Act::TaskDone(3)));
+        assert!(parse_act("open_file", &json!({ "path": r"C:\Windows\System32\cmd.exe" })).unwrap().check().is_err());
         assert!(parse_act("format_c", &Value::Null).is_err());
         assert!(Act::Quit.ends_app() && !Act::FocusStop.ends_app());
         assert_eq!(parse_act("claude_open", &json!({ "id": "s-1", "project": "nexus" })), Ok(Act::ClaudeOpen("s-1".into())));

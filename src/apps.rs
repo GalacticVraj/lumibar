@@ -187,6 +187,10 @@ pub fn build(pins: &[String], windows: &[AppWindow], previous: &[DockApp]) -> Ve
             a.windows.push(w.hwnd);
             continue;
         }
+        // An app ID Windows doesn't know (a portable app, a browser with its own data folder) has no
+        // icon and can't be launched: go by the exe instead.
+        let aumid = w.aumid.clone().filter(|a| w.exe.is_empty() || w.exe.ends_with("applicationframehost.exe") || known_app(a));
+        let w = &AppWindow { aumid, ..w.clone() };
         let id = w.icon_source();
         if let Some(a) = apps.iter_mut().find(|a| a.id == id) {
             a.windows.push(w.hwnd);
@@ -197,6 +201,12 @@ pub fn build(pins: &[String], windows: &[AppWindow], previous: &[DockApp]) -> Ve
     }
     apps.retain(|a| a.pinned || a.running());
     apps
+}
+
+/// False only when Windows says there is no such app (any other error may pass).
+fn known_app(aumid: &str) -> bool {
+    let item = unsafe { SHCreateItemFromParsingName::<_, _, IShellItem>(&HSTRING::from(format!("shell:AppsFolder\\{aumid}")), None) };
+    !item.is_err_and(|e| e.code() == windows::Win32::Foundation::ERROR_FILE_NOT_FOUND.to_hresult())
 }
 
 fn pretty_exe_name(exe: &str, title: &str) -> String {
@@ -348,5 +358,29 @@ pub fn reveal_in_explorer(path: &str) {
     unsafe {
         let args = HSTRING::from(format!("/select,\"{path}\""));
         let _ = ShellExecuteW(None, &HSTRING::from("open"), &HSTRING::from("explorer.exe"), &args, PCWSTR::null(), SW_SHOWNORMAL);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unknown_app_ids_go_by_the_exe() {
+        unsafe {
+            let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED);
+        }
+        let exe = r"c:\windows\system32\notepad.exe";
+        let win = |hwnd, aumid: &str| AppWindow { hwnd, title: "Notes".into(), exe: exe.into(), aumid: Some(aumid.into()), pid: 1, minimized: false };
+        let wins = [win(1, "LumiBar.Test.NoSuchApp"), win(2, "LumiBar.Test.NoSuchApp")];
+        let apps = build(&[], &wins, &[]);
+        assert_eq!((apps.len(), apps[0].id.as_str(), apps[0].icon_source().as_str()), (1, exe, exe));
+        assert_eq!(apps[0].windows, [1, 2], "its windows share one icon");
+        assert!(!apps[0].name.contains("NoSuchApp"), "{}", apps[0].name);
+        let again = build(&[], &wins, &apps);
+        assert_eq!((again.len(), again[0].id.as_str()), (1, exe), "the icon stays put");
+        // A known one keeps its ID.
+        let known = build(&[], &[win(3, "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel")], &[]);
+        assert!(known[0].id.starts_with("shell:AppsFolder"), "{}", known[0].id);
     }
 }

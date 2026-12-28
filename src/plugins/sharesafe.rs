@@ -347,6 +347,16 @@ unsafe fn render(base: &[u8], out: &Path, words: &Words) -> windows::core::Resul
     Ok(())
 }
 
+/// On your own picture, or on ours when there is none or it can't be read.
+unsafe fn render_or(own: Option<&[u8]>, ours: &[u8], out: &Path, words: &Words) -> windows::core::Result<()> {
+    match own.map(|b| render(b, out, words)) {
+        Some(Ok(())) => return Ok(()),
+        Some(Err(e)) => crate::dlog(&format!("share-safe: your picture can't be used {e:?}")),
+        None => {}
+    }
+    render(ours, out, words)
+}
+
 // ───────────────────────────── topic ─────────────────────────────
 
 /// From search ("topic …"): this call's share topic. UI thread.
@@ -444,7 +454,7 @@ impl ShareSafe {
         std::thread::spawn(move || {
             let ((name, ours), out) = (theme.base(), share_paper());
             let own = std::fs::read(data_dir().join(name)).ok();
-            if let Err(e) = unsafe { render(own.as_deref().unwrap_or(ours), &out, &words) } {
+            if let Err(e) = unsafe { render_or(own.as_deref(), ours, &out, &words) } {
                 crate::dlog(&format!("share-safe: render failed {e:?}"));
                 return; // your wallpaper stays
             }
@@ -525,6 +535,15 @@ mod tests {
             unsafe { render(theme.base().1, &out, &words) }.unwrap();
             println!("sample: {}", out.display());
         }
+    }
+
+    #[test]
+    fn a_broken_picture_of_yours_falls_back_to_ours() {
+        let out = std::env::temp_dir().join(format!("lumi-share-{}.jpg", std::process::id()));
+        let words = words_for(Theme::Marble, None, "Priya", "29 NOV 2026");
+        unsafe { render_or(Some(b"not a picture"), Theme::Marble.base().1, &out, &words) }.unwrap();
+        assert!(std::fs::read(&out).unwrap().starts_with(&[0xFF, 0xD8, 0xFF]));
+        let _ = std::fs::remove_file(&out);
     }
 
     #[test]

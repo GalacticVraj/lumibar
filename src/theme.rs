@@ -127,6 +127,10 @@ pub struct Settings {
     pub duck_level: u32,
     /// What happens when Claude needs you: "pause" (chime + pause media), "chime", "silent".
     pub claude_ask: String,
+    /// The dashboard's design: "sky" | "analog" | "digital" | "swiss" | "maximal" | "minimal".
+    pub board_style: String,
+    /// Its moving parts: "full" | "calm".
+    pub board_motion: String,
     /// When island notifications wait: "busy" (while you're busy) or "never".
     pub notify_hold: String,
     /// Quiet: hold every notification in the island until switched off.
@@ -242,6 +246,8 @@ impl Default for Settings {
             battery_limit: 80,
             duck_level: 30,
             claude_ask: "pause".into(),
+            board_style: "sky".into(),
+            board_motion: "full".into(),
             notify_hold: "busy".into(),
             quiet: false,
             corners_delay_ms: 300,

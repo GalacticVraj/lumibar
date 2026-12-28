@@ -1,5 +1,5 @@
 //! Name alert: on a call, Windows Live Captions (on-device, free) transcribes what the others
-//! say. When someone says your name *to* you ("Vraj, what do you think about…?"), the island
+//! say. When someone says your name *to* you ("Viraj, what do you think about…?"), the island
 //! pops up with that question and a soft chime, so a half-heard cold call is never lost.
 //!
 //! Live Captions runs hidden off-screen while the call lasts; if LumiBar opened it, it is put
@@ -35,7 +35,7 @@ const KEY: &str = "name-call";
 
 // ───────────────────────────── matching (pure) ─────────────────────────────
 
-/// Consonant skeleton by sound, so mishearings still match: "Vraj", "Varaj", "Braj", "Bridge" -> "brj".
+/// Consonant skeleton by sound, so mishearings still match: "Viraj", "Varaj", "Braj", "Bridge" -> "brj".
 fn skeleton(word: &str) -> String {
     let w = word.to_lowercase().replace("dge", "j").replace("dg", "j").replace("ch", "j");
     let w = match w.strip_suffix("ge") {
@@ -57,7 +57,8 @@ fn skeleton(word: &str) -> String {
 fn hit(word: &str, name: &str, vocative: bool) -> bool {
     let (w, n) = (word.to_lowercase(), name.to_lowercase());
     if w == n {
-        return true;
+        // "Jo" and "Al" are also bits of other words' captions: only when said to you.
+        return vocative || n.chars().count() >= 3;
     }
     if !vocative || n.len() < 3 || w.is_empty() {
         return false;
@@ -106,7 +107,7 @@ fn sentences(text: &str) -> Vec<String> {
 }
 
 /// The latest thing said to you in the captions: that sentence, joined with its neighbour when
-/// it is only a few words ("Vraj?" + the question that follows).
+/// it is only a few words ("Viraj?" + the question that follows).
 pub fn called(text: &str, names: &[String]) -> Option<String> {
     let s = sentences(text);
     let i = (0..s.len()).rev().find(|&i| mentions(&s[i], names))?;
@@ -126,16 +127,21 @@ fn ask_key(q: &str) -> String {
     q.split_whitespace().take(3).map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase()).collect::<Vec<_>>().join(" ")
 }
 
-/// Names to listen for: each word (3+ letters) of "What should LumiBar call you".
+/// Names to listen for: the first word of "What should LumiBar call you" (2+ letters: "Om"), and
+/// the others with 3+ ("de", "J." are no names on their own).
+fn names_in(your_name: &str) -> Vec<String> {
+    let words = your_name.split_whitespace().enumerate();
+    words.filter(|(i, w)| w.chars().count() >= if *i == 0 { 2 } else { 3 }).map(|(_, w)| w.to_string()).collect()
+}
 fn names() -> Vec<String> {
-    settings().your_name.split_whitespace().filter(|w| w.chars().count() >= 3).map(str::to_string).collect()
+    names_in(&settings().your_name)
 }
 
 // ───────────────────────────── island ─────────────────────────────
 
 const RED: windows::UI::Color = rgba(255, 69, 58, 255);
 
-/// "● Vraj · what do you think about the pricing…?" (also the talk-time pill: "● Talk time · …").
+/// "● Viraj · what do you think about the pricing…?" (also the talk-time pill: "● Talk time · …").
 pub(super) struct CallView {
     root: ContainerVisual,
     text: Label,
@@ -341,19 +347,28 @@ mod tests {
     use super::*;
 
     fn me() -> Vec<String> {
-        vec!["Vraj".into()]
+        vec!["Viraj".into()]
     }
 
     #[test]
     fn hears_name_as_live_captions_writes_it() {
-        // Real Live Captions (en-IN) output for "Vraj" from three voices.
+        // Real Live Captions (en-IN) output for "Viraj" from three voices.
         let q = called("Ok, everyone, let's look at the inventory module\nBridge, what do you think about the pricing for the retail industry? Clients", &me());
         assert_eq!(q.as_deref(), Some("Bridge, what do you think about the pricing for the retail industry?"));
         assert!(called("What is your view on this varaj", &me()).is_some());
         assert!(called("What is your view on this varaj varaje? Share your screen", &me()).is_some());
         assert!(called("Raj, can you share your screen", &me()).is_some());
         assert!(called("What is your view on this bridge?", &me()).is_some());
-        assert!(called("I met Vraj at the expo yesterday and he liked it.", &me()).is_some()); // exact: anywhere
+        assert!(called("I met Viraj at the expo yesterday and he liked it.", &me()).is_some()); // exact: anywhere
+    }
+
+    #[test]
+    fn two_letter_names_work_when_said_to_you() {
+        let me = names_in("Om de Souza");
+        assert_eq!(me, ["Om", "Souza"]);
+        assert!(called("Om, what do you think about it?", &me).is_some());
+        assert!(called("We chanted om together all morning.", &me).is_none());
+        assert!(names_in("").is_empty() && names_in("J").is_empty());
     }
 
     #[test]
@@ -366,7 +381,7 @@ mod tests {
 
     #[test]
     fn short_call_takes_the_question_after_it() {
-        assert_eq!(called("Vraj? What do you think about the pricing?", &me()).as_deref(), Some("Vraj? What do you think about the pricing?"));
+        assert_eq!(called("Viraj? What do you think about the pricing?", &me()).as_deref(), Some("Viraj? What do you think about the pricing?"));
         assert_eq!(ask_key("Bridge, what do you"), ask_key("Bridge, what do you think about it?"));
     }
 
@@ -388,7 +403,7 @@ mod tests {
 
     #[test]
     fn sound_skeleton() {
-        for w in ["Vraj", "varaj", "Braj", "bridge", "varaje", "Vraaj"] {
+        for w in ["Viraj", "varaj", "Braj", "bridge", "varaje", "Viraaj"] {
             assert_eq!(skeleton(w), "brj", "{w}");
         }
         assert_eq!(skeleton("raj"), "rj");

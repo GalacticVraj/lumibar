@@ -30,15 +30,16 @@ fn page(snippets: &Value, settings: &Value) -> String {
 
 const FILE: &str = "LumiBar Guide.html";
 
-/// Write the guide (with today's snippets and settings) next to LumiBar.exe and into the data
-/// folder, so it can be opened from either folder too. Returns the data-folder copy.
+/// Write the guide into the data folder (with today's snippets and settings) and, plain, next to
+/// LumiBar.exe, so it can be opened from either folder too. Returns the data-folder copy.
 pub fn write() -> Option<std::path::PathBuf> {
     let dir = crate::install::data_root("APPDATA").map(std::path::PathBuf::from).unwrap_or_default().join(crate::DATA_DIR);
     let snippets = std::fs::read_to_string(dir.join("snippets.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Array(Vec::new()));
     let settings = serde_json::to_value(crate::theme::settings()).unwrap_or(Value::Null);
     let html = page(&snippets, &settings);
     if let Some(app_dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_path_buf())) {
-        let _ = std::fs::write(app_dir.join(FILE), &html);
+        // Without your snippets and settings: this folder gets copied to other people.
+        let _ = std::fs::write(app_dir.join(FILE), page(&Value::Array(Vec::new()), &Value::Object(Default::default())));
     }
     let path = dir.join(FILE);
     let _ = std::fs::remove_file(dir.join("guide.html")); // the old name
@@ -89,5 +90,7 @@ mod tests {
         assert!(p.contains(r#"close <\/script> tag"#)); // can't end the page's script early
         assert!(p.contains(r#""eye_breaks":true"#));
         assert!(!p.contains("secret.ics")); // calendar links are secrets
+        let plain = page(&Value::Array(Vec::new()), &Value::Object(Default::default()));
+        assert!(plain.contains("var SNIP = []") && plain.contains("var MINE = {}"));
     }
 }

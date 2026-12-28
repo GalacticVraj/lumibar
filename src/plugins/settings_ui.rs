@@ -887,7 +887,7 @@ fn unignore(name: &str) {
     if list.is_empty() {
         let _ = std::fs::remove_file(p);
     } else if let Ok(json) = serde_json::to_string_pretty(&list) {
-        let _ = std::fs::write(p, json);
+        let _ = crate::theme::write_atomic(&p, json.as_bytes());
     }
 }
 

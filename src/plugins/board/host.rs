@@ -36,8 +36,8 @@ const TIMER_DEADLINE: usize = 0xB0A2;
 pub const TIMER_OPEN: usize = 0xB0A3;
 /// Close the hidden page (webview::IDLE_RELEASE_MS after it was hidden).
 const TIMER_RELEASE: usize = 0xB0A4;
-/// The page's paper colour, painted until the page draws (no white flash).
-const BG: (u8, u8, u8) = (0xE7, 0xE6, 0xE0);
+/// The page's dark background, painted until the page draws (no white flash).
+const BG: (u8, u8, u8) = (0x16, 0x1A, 0x2B);
 
 thread_local! {
     static HWND_: Cell<isize> = const { Cell::new(0) };

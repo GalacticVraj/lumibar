@@ -10,7 +10,11 @@ It replaces the taskbar with a glass dock, and puts calls, meetings, music, mess
 
 [Download](https://github.com/GalacticVraj/lumibar/releases/latest) · [Set up](docs/SETUP.md) · [Privacy](PRIVACY.md)
 
-<img src="docs/media/dashboard.png" width="720" alt="The LumiBar dashboard: next event, focus timer, Claude Code, battery, connections and screen time">
+<img src="docs/media/dashboard.png" width="720" alt="The LumiBar dashboard: your day as a sky with events and screen time on it, plans and tasks, what needs you, recent files, a focus timer and quick switches">
+
+The dashboard comes in six designs. Pick one with its Style button.
+
+<img src="docs/media/dashboard-styles.png" width="720" alt="The six dashboard designs: Sky, Analog, Digital, Swiss, Maximalism and Minimalism">
 
 <img src="docs/media/settings.png" width="720" alt="LumiBar settings: themes, accent colors and a live preview of the dock">
 

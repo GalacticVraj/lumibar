@@ -211,12 +211,8 @@ fn pins_path() -> PathBuf {
 
 fn save_pins() {
     let pins = HIST.with(|h| h.borrow().pinned_texts());
-    let p = pins_path();
-    if let Some(d) = p.parent() {
-        let _ = std::fs::create_dir_all(d);
-    }
     if let Ok(j) = serde_json::to_string(&pins) {
-        let _ = std::fs::write(p, j);
+        let _ = crate::theme::write_atomic(&pins_path(), j.as_bytes());
     }
 }
 
@@ -839,7 +835,8 @@ impl Plugin for Clipboard {
 
     fn init(&mut self) {
         // Pinned text survives restarts.
-        let pins: Vec<String> = std::fs::read_to_string(pins_path()).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        let text = super::snippets::read_or_aside(&pins_path(), |t| serde_json::from_str::<Vec<String>>(t).is_ok());
+        let pins: Vec<String> = text.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
         HIST.with(|h| {
             let mut h = h.borrow_mut();
             for t in pins.iter().rev() {

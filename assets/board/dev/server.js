@@ -1,6 +1,6 @@
 // Dev server for the board page: serves ../index.html at /board and fakes the API from
 // ../mock-state.json (set/act mutate an in-memory copy). 127.0.0.1 only, token "dev".
-//   node assets/board/dev/server.js [port]      (default 8765)
+//   node assets/board/dev/server.js [port] [hour]      (default 8765, the real time)
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -12,7 +12,9 @@ const TOKEN = 'dev';
 
 // Shift the mock's timestamps so "now", events and sessions line up with the real clock.
 const mock = JSON.parse(fs.readFileSync(path.join(ROOT, 'mock-state.json'), 'utf8'));
-const shift = Math.floor(Date.now() / 1000) - mock.now;
+const at = process.argv[3] ? new Date().setHours(Number(process.argv[3]), 24, 0, 0) : Date.now(); // optional hour of day
+const lag = Date.now() - at;
+const shift = Math.floor(at / 1000) - mock.now;
 for (const e of mock.calendar.events) { e.start += shift; e.end += shift; }
 for (const s of mock.claude.sessions) s.since += shift;
 const S = mock;
@@ -27,7 +29,7 @@ const RANGES = {
 const NOT_SETTABLE = ['calendars', 'workspaces', 'pinned', 'first_run_done'];
 
 function state() {
-  S.now = Math.floor(Date.now() / 1000);
+  S.now = Math.floor((Date.now() - lag) / 1000);
   S.lumibar.uptime_secs = 273600 + Math.floor((Date.now() - started) / 1000);
   if (S.focus.running) {
     S.focus.left_secs = Math.max(0, Math.round((S.focus._end - Date.now()) / 1000));
@@ -49,6 +51,7 @@ function set(key, value) {
     case 'preset':
       if (!S.presets.includes(value)) return 'unknown preset';
       S.settings.preset = value;
+      S.theme = { dark: !['Apple Frost', 'Pure Light'].includes(value), accent: { 'Apple Frost': '#0A84FF', 'Fluent Pro': '#60CDFF', 'Pure Dark': '#E6E6EA', 'Pure Light': '#1C1C1E' }[value] || '#8AB4FF' };
       return null;
     case 'accent':
       if (value !== 'system' && !/^#[0-9A-Fa-f]{6}$/.test(value)) return 'bad accent';
@@ -92,6 +95,10 @@ function act(name, args = {}) {
     case 'tune_admin_all': S.tune.tweaks.forEach((t) => { if (t.group === 'admin') t.applied = true; }); return {};
     case 'focus_start': S.focus.running = true; S.focus._end = Date.now() + (Number(args.minutes) || 25) * 60000; return {};
     case 'focus_stop': S.focus.running = false; S.focus.left_secs = 0; return {};
+    case 'quick_add': S.calendar.events.push({ title: args.text, start: S.now + 7200, end: S.now + 10800, all_day: false, id: 9, task: false, done: false, location: '', link: '' }); return {};
+    case 'task_done': { const t = S.calendar.events.find((e) => e.id === args.id); if (t) t.done = !t.done; return {}; }
+    case 'open_file': case 'screentime_open': case 'workspaces_open': return {};
+    case 'bluetooth_set': S.bluetooth.on = args.on; return {};
     case 'claude_open': case 'claude_new': case 'calendar_connect_google': case 'restart_explorer':
     case 'restart_lumibar': case 'quit_lumibar': case 'open_old_settings': return {};
     case 'open_url': return /^(https:|ms-settings:)/.test(args.url || '') ? {} : { error: 'only https: or ms-settings:' };
@@ -120,6 +127,7 @@ http.createServer((req, res) => {
       const error = set(j.key, j.value);
       return send(res, 200, error ? { ok: false, error, state: state() } : { ok: true, state: state() });
     }
+    if (req.headers['x-dry-run'] === '1') return send(res, 200, { ok: true, dry_run: true, would: `${j.args?.text} · Tomorrow 1:00 PM` });
     const r = act(j.name, j.args);
     return send(res, 200, r.error ? { ok: false, error: r.error, state: state() } : { ok: true, result: r.result, state: state() });
   });

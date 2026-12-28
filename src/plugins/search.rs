@@ -758,16 +758,25 @@ fn about_me(q: &str) -> Option<Me> {
         "name" => Some(Me::Name(v)),
         "greeting" => Some(Me::Greeting(v)),
         "birthday" if v.is_empty() => Some(Me::Birthday(v)),
-        "birthday" => birthday(&v).map(Me::Birthday),
+        "birthday" => birthday(&v, super::calendar::dmy()).map(Me::Birthday),
         _ => None,
     }
 }
 
-/// "21 july 2006", "july 21", "2006-07-21" or "07-21" -> what Settings.birthday holds.
-fn birthday(v: &str) -> Option<String> {
+/// "21 july 2006", "july 21", "2006-07-21", "07-21", or "21/7/2006" in Windows' own order
+/// (`dmy`; the other one when that is no date) -> what Settings.birthday holds.
+fn birthday(v: &str, dmy: bool) -> Option<String> {
     const MONTHS: [&str; 12] = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-    let s = if v.contains('-') {
-        v.to_string()
+    let s = if v.contains(['-', '/', '.']) {
+        let n: Vec<u16> = v.split(['-', '/', '.']).map(|p| p.trim().parse().ok()).collect::<Option<_>>()?;
+        let (y, a, b, dmy) = match n[..] {
+            [y @ 1900..=2100, m, d] => (Some(y), m, d, false),
+            [a, b, y @ 1900..=2100] => (Some(y), a, b, dmy),
+            [a, b] => (None, a, b, dmy && !v.contains('-')), // "07-21" is how it is saved
+            _ => return None,
+        };
+        let (m, d) = if (dmy && b <= 12) || a > 12 { (b, a) } else { (a, b) };
+        format!("{}{m:02}-{d:02}", y.map(|y| format!("{y}-")).unwrap_or_default())
     } else {
         let (mut d, mut m, mut y) = (None, None, None);
         for w in v.to_lowercase().split([' ', ',']).filter(|w| !w.is_empty()) {
@@ -2169,8 +2178,29 @@ mod tests {
     }
 
     #[test]
+    fn birthdays_typed_with_numbers() {
+        for (typed, dmy, saved) in [
+            ("21/7/2006", true, "2006-07-21"),
+            ("21/7/2006", false, "2006-07-21"), // there is no month 21
+            ("7/21/2006", true, "2006-07-21"),
+            ("5/7/2006", true, "2006-07-05"),
+            ("5/7/2006", false, "2006-05-07"),
+            ("21.07.2006", true, "2006-07-21"),
+            ("21-7-2006", true, "2006-07-21"),
+            ("2006-07-21", true, "2006-07-21"),
+            ("07-05", true, "07-05"),
+            ("5/7", true, "07-05"),
+        ] {
+            assert_eq!(birthday(typed, dmy).as_deref(), Some(saved), "{typed} {dmy}");
+        }
+        for no in ["21/13/2006", "32/1/2006", "0/5", "5/7/06", "a/b"] {
+            assert_eq!(birthday(no, true), None, "{no}");
+        }
+    }
+
+    #[test]
     fn about_me_commands() {
-        assert_eq!(about_me("my name is Priya Shah"), Some(Me::Name("Priya Shah".into())));
+        assert_eq!(about_me("my name is Priya Rao"), Some(Me::Name("Priya Rao".into())));
         assert_eq!(about_me("My name none"), Some(Me::Name(String::new())));
         for b in ["my birthday 21 july 2006", "my birthday July 21st, 2006", "my birthday 2006-07-21"] {
             assert_eq!(about_me(b), Some(Me::Birthday("2006-07-21".into())), "{b}");
