@@ -1123,6 +1123,11 @@ thread_local! {
     static ICON_GEN: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
+/// Forget the search view's icons (loaded again when next shown).
+pub(crate) fn drop_icons() {
+    ICONS.with(|c| c.borrow_mut().clear());
+}
+
 /// Icon arrival counter: a view re-checks its pending icons when this changes.
 pub(crate) fn icon_gen() -> u64 {
     ICON_GEN.with(|g| g.get())

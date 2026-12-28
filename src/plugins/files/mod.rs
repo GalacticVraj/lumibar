@@ -27,7 +27,6 @@ impl Plugin for Files {
     fn init(&mut self) {
         api::start();
         note_wallpaper();
-        crate::win::set_timer(host::TIMER_PREWARM, host::PREWARM_MS);
         takeover::set(crate::theme::settings().files_takeover);
     }
     fn event(&mut self, ev: &Event) {
@@ -36,7 +35,6 @@ impl Plugin for Files {
             Event::Timer(host::TIMER_RELEASE) => host::release(),
             Event::Timer(host::TIMER_DEADLINE) => host::deadline(),
             Event::Timer(host::TIMER_PAINT) => host::painted(),
-            Event::Timer(host::TIMER_PREWARM) => host::prewarm(),
             Event::Timer(takeover::TIMER_CATCH) => takeover::tick(),
             Event::Shell(crate::event::ShellEv::Shown(h)) => takeover::on_shown(*h),
             Event::ThemeChanged => {

@@ -28,12 +28,9 @@ use crate::win;
 pub const TIMER_OPEN: usize = 0xF11E;
 /// Release the hidden WebView after this long.
 pub const TIMER_RELEASE: usize = 0xF11F;
-/// Long enough that opening a folder again within the half hour is instant (the page is kept,
-/// suspended, at low memory), short enough that an idle LumiBar gives the memory back.
-const RELEASE_MS: u32 = 2 * 60 * 60 * 1000;
-/// Start the page quietly this long after LumiBar starts, so the first open is instant.
-pub const TIMER_PREWARM: usize = 0xF123;
-pub const PREWARM_MS: u32 = 8000;
+/// Long enough that opening folders on and off is instant (the page is kept, suspended), short
+/// enough that an idle LumiBar gives the memory back.
+const RELEASE_MS: u32 = webview::IDLE_RELEASE_MS;
 /// Show the window anyway if the page hasn't said it painted the new place by then.
 pub const TIMER_PAINT: usize = 0xF122;
 /// The page must say "ready" this long after an open, or Explorer opens instead.
@@ -154,6 +151,8 @@ pub(super) fn release() {
         }
     }
     LOADED.with(|l| l.set(false));
+    // The browser exits with its last page: the next open starts from a fresh environment.
+    webview::forget_env();
 }
 
 /// The page didn't say "ready" in time: Explorer this once, so a folder still opens.
@@ -171,23 +170,6 @@ pub(super) fn shutdown() {
         unsafe {
             let _ = c.Close();
         }
-    }
-}
-
-thread_local! {
-    static PREWARMING: Cell<bool> = const { Cell::new(false) };
-}
-
-/// TIMER_PREWARM: start the window and page hidden, so opening Lumi Files is instant.
-pub(super) fn prewarm() {
-    win::kill_timer(TIMER_PREWARM);
-    if ctl().is_some() || WANT.with(|c| c.get()) {
-        return;
-    }
-    PREWARMING.with(|p| p.set(true));
-    if let Err(e) = ensure() {
-        PREWARMING.with(|p| p.set(false));
-        crate::dlog(&format!("files: prewarm failed ({e})"));
     }
 }
 
@@ -290,14 +272,6 @@ fn loaded() {
     trace("page loaded");
     LOADED.with(|l| l.set(true));
     if !WANT.with(|c| c.get()) {
-        if PREWARMING.with(|p| p.replace(false)) {
-            // Warmed up ahead of the first open: asleep, but kept (no release timer).
-            post(r#"{"cmd":"hidden"}"#);
-            if let Some(c) = ctl() {
-                webview::set_hidden(&c, true);
-            }
-            return;
-        }
         sleep_page();
         return;
     }
@@ -409,6 +383,9 @@ fn setup(c: &ICoreWebView2Controller) -> windows::core::Result<()> {
             let _ = c2.SetDefaultBackgroundColor(COREWEBVIEW2_COLOR { A: 0, R: 0, G: 0, B: 0 });
         }
         let wv = c.CoreWebView2()?;
+        // LumiBar up to 1.3.1 had WhatsApp Web in this profile: clear its chats and login.
+        // ponytail: runs on every start of the page (a no-op once clean); drop it in a few versions.
+        let _ = wv.CallDevToolsProtocolMethod(w!("Storage.clearDataForOrigin"), w!(r#"{"origin":"https://web.whatsapp.com","storageTypes":"all"}"#), None);
         let st = wv.Settings()?;
         let _ = st.SetAreDefaultContextMenusEnabled(false);
         let _ = st.SetIsStatusBarEnabled(false);
@@ -518,8 +495,6 @@ fn on_message(s: &str, files: Vec<String>) {
     match v["cmd"].as_str().unwrap_or_default() {
         "ready" => loaded(),
         "painted" => painted(),
-        // Send to WhatsApp: pick a chat; WhatsApp opens on it with the files attached.
-        "whatsapp" => crate::plugins::whatsapp::send_files(strs(&v["paths"])),
         // the opening's frames, measured by the page (trace only)
         "perf" => trace(&format!("opening frames: {} in 1.2 s, slowest {} ms, {} over 34 ms ({})", v["frames"], v["worst"], v["long"], v["loc"].as_str().unwrap_or(""))),
         // The page's light or dark: the window's Mica and frame follow it.
@@ -708,22 +683,6 @@ mod tests {
     use super::*;
     use crate::plugins::webview::pump;
 
-    #[test]
-    #[ignore = "starts the WebView2 runtime"]
-    fn prewarm_keeps_the_page_ready() {
-        unsafe {
-            let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED);
-        }
-        super::super::api::start();
-        pump(&|| super::super::api::url().is_some(), 5);
-        prewarm();
-        pump(&|| LOADED.with(|l| l.get()), 20);
-        assert!(LOADED.with(|l| l.get()), "warmed up");
-        assert!(unsafe { !IsWindowVisible(hwnd()).as_bool() }, "without showing anything");
-        assert!(!RELEASE_ARMED.with(|r| r.get()), "and kept ready, not released");
-        shutdown();
-    }
-
     /// Loads the page in a window that is never shown, then checks the release after hiding.
     /// `cargo test --bin LumiBar -- --ignored files::host`
     #[test]
@@ -902,6 +861,10 @@ mod tests {
             pump(&|| false, 1);
         }
         let (lb3, wv3) = mem();
+        let t2 = Instant::now();
+        ensure().expect("WebView2 started again");
+        pump(&|| LOADED.with(|l| l.get()), 30);
+        println!("MEASURE open after a release (browser gone, profile warm): {} ms", t2.elapsed().as_millis());
         println!("MEASURE cold open (WebView2 start to page ready): {} ms", cold.as_millis());
         println!("MEASURE 10,000-file folder, first items: {big_ms} ms; items in the page after scrolling: {big_dom}");
         println!("MEASURE 2,000-image folder, first items: {imgs_ms} ms");

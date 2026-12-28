@@ -78,8 +78,6 @@ pub struct Settings {
     pub eye_breaks: bool,
     /// Every hour of screen time, a nudge to drink water; counts the day's glasses.
     pub water_reminder: bool,
-    /// LumiBar runs its own WhatsApp Web: messages in the island whether or not a tab is open.
-    pub whatsapp_on: bool,
     /// Remind to unplug at 80% / 100% while charging.
     pub battery_guard: bool,
     /// Lower other apps' sound while a microphone is live (calls, dictation).
@@ -220,7 +218,6 @@ impl Default for Settings {
             drain_guard: true,
             eye_breaks: true,
             water_reminder: true,
-            whatsapp_on: false, // a separate WhatsApp Web session: only when asked for
             battery_guard: true,
             auto_duck: true,
             snippets: true,

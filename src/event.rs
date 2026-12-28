@@ -83,8 +83,6 @@ pub enum Hotkey {
     Spotlight,
     /// Show the meeting-keys card (a call started, or "meeting keys" in search).
     MeetKeys,
-    /// Win + Shift + W: jump to WhatsApp (Web or the app), and back again.
-    WhatsApp,
     /// Win + Shift + P: sign in to your Google account with a fingerprint.
     SignIn,
 }

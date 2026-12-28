@@ -394,15 +394,6 @@ fn handle_key(vk: VIRTUAL_KEY, is_down: bool) -> bool {
         return true;
     }
 
-    // Win+Shift+W: WhatsApp, and back.
-    if vk == VK_W && win && shift && !alt {
-        if is_down {
-            mask_modifier();
-            event::post(Event::Hotkey(Hotkey::WhatsApp));
-        }
-        return true;
-    }
-
     // Win+Shift+P: Google sign-in.
     if vk == VK_P && win && shift && !alt && on("signin") {
         if is_down {

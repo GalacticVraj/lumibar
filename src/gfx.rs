@@ -15,7 +15,7 @@ use windows::Win32::Graphics::Direct2D::*;
 use windows::Win32::Graphics::Direct3D::*;
 use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::DirectWrite::*;
-use windows::Win32::Graphics::Dxgi::IDXGIDevice;
+use windows::Win32::Graphics::Dxgi::{IDXGIDevice, IDXGIDevice3};
 use windows::Win32::Graphics::Imaging::*;
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
 use windows::Win32::System::WinRT::Composition::{ICompositionDrawingSurfaceInterop, ICompositorInterop};
@@ -27,6 +27,7 @@ pub struct Gfx {
     pub gdev: CompositionGraphicsDevice,
     pub dwrite: IDWriteFactory,
     pub wic: IWICImagingFactory,
+    d2d: ID2D1Device,
     formats: RefCell<HashMap<(String, u32, i32, bool, bool), IDWriteTextFormat>>,
 }
 
@@ -49,12 +50,12 @@ pub fn init() -> Result<()> {
         let d3d = d3d.unwrap();
         let d2d: ID2D1Factory1 = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, Some(&D2D1_FACTORY_OPTIONS::default()))?;
         let dxgi: IDXGIDevice = d3d.cast()?;
-        let d2d_device = d2d.CreateDevice(&dxgi)?;
+        let d2d_device: ID2D1Device = d2d.CreateDevice(&dxgi)?.cast()?;
         let interop: ICompositorInterop = comp.cast()?;
         let gdev = interop.CreateGraphicsDevice(&d2d_device)?;
         let dwrite: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
         let wic: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
-        let g = Box::leak(Box::new(Gfx { comp, gdev, dwrite, wic, formats: RefCell::new(HashMap::new()) }));
+        let g = Box::leak(Box::new(Gfx { comp, gdev, dwrite, wic, d2d: d2d_device, formats: RefCell::new(HashMap::new()) }));
         GFX.with(|c| {
             let _ = c.set(g);
         });
@@ -64,6 +65,17 @@ pub fn init() -> Result<()> {
 
 pub fn gfx() -> &'static Gfx {
     GFX.with(|c| *c.get().expect("gfx not initialised"))
+}
+/// Hand back the memory Direct2D and the graphics driver keep for reuse (rebuilt on demand).
+/// What's on screen stays: only their caches go. Call it while nothing is animating.
+pub fn trim() {
+    let d2d = &gfx().d2d;
+    unsafe {
+        d2d.ClearResources(0);
+        if let Ok(d) = d2d.cast::<ID2D1Device2>().and_then(|d| d.GetDxgiDevice()).and_then(|d| d.cast::<IDXGIDevice3>()) {
+            d.Trim();
+        }
+    }
 }
 pub fn comp() -> &'static Compositor {
     &gfx().comp

@@ -1,6 +1,6 @@
 //! Board window host: shows the board page (served by `api`) in a frameless, rounded window
-//! hosting WebView2, centred under the island. One window, kept warm after the first open
-//! (hidden, never destroyed); Esc, the page's `window.close()`, Alt+F4 and clicking away hide
+//! hosting WebView2, centred under the island. One window, kept warm for a
+//! few minutes after it's hidden, then its page is closed to free the memory; Esc, the page's `window.close()`, Alt+F4 and clicking away hide
 //! it. It only ever appears, and takes focus, because the user asked for it.
 //!
 //! WebView2 is started by calling the installed runtime's `EmbeddedBrowserWebView.dll`
@@ -34,6 +34,8 @@ use crate::win;
 const TIMER_DEADLINE: usize = 0xB0A2;
 /// `LumiBar --dashboard` (via win::poke): open the dashboard.
 pub const TIMER_OPEN: usize = 0xB0A3;
+/// Close the hidden page (webview::IDLE_RELEASE_MS after it was hidden).
+const TIMER_RELEASE: usize = 0xB0A4;
 /// The page's paper colour, painted until the page draws (no white flash).
 const BG: (u8, u8, u8) = (0xE7, 0xE6, 0xE0);
 
@@ -46,6 +48,8 @@ thread_local! {
     static WANT: Cell<bool> = const { Cell::new(false) };
     static LOADED: Cell<bool> = const { Cell::new(false) };
     static CREATING: Cell<bool> = const { Cell::new(false) };
+    /// WebView2 failed to start once this time: the next failure goes to Edge.
+    static RETRIED: Cell<bool> = const { Cell::new(false) };
     /// WebView2 failed: use the Edge app window from now on.
     static BROKEN: Cell<bool> = const { Cell::new(false) };
     /// Fallback Edge browser process, and whether its window has been in front.
@@ -74,6 +78,7 @@ pub fn open() {
         return;
     }
     WANT.with(|c| c.set(true));
+    win::kill_timer(TIMER_RELEASE);
     if let Err(e) = ensure() {
         failed(e);
         return;
@@ -95,6 +100,7 @@ pub(crate) fn hide() {
         let _ = ShowWindow(hwnd(), SW_HIDE);
         if let Some(c) = ctl() {
             crate::plugins::webview::set_hidden(&c, true); // throttled, low memory, suspended
+            win::set_timer(TIMER_RELEASE, crate::plugins::webview::IDLE_RELEASE_MS);
         }
     }
 }
@@ -148,7 +154,20 @@ fn navigate(c: &ICoreWebView2Controller, url: &str) {
 fn loaded() {
     LOADED.with(|l| l.set(true));
     win::kill_timer(TIMER_DEADLINE);
-    reveal();
+    if WANT.with(|c| c.get()) {
+        reveal();
+    } else {
+        hide(); // the open was dropped meanwhile: asleep, then released
+    }
+}
+
+/// Hidden long enough: close the page (the browser exits with its last one).
+fn release() {
+    win::kill_timer(TIMER_RELEASE);
+    if !WANT.with(|c| c.get()) {
+        reset();
+        win::kill_timer(TIMER_RELEASE); // reset() hides, which arms it again
+    }
 }
 
 /// WebView2 couldn't start (or never loaded): Edge from now on.
@@ -236,13 +255,24 @@ fn on_controller(hr: windows::core::Result<()>, c: Option<ICoreWebView2Controlle
     match r {
         Ok(c) => {
             CTL.with(|x| *x.borrow_mut() = Some(c.clone()));
+            RETRIED.with(|r| r.set(false));
             BROKEN.with(|b| b.set(false)); // up after all (a slow first start): back to WebView2
             fit();
             if let Some(u) = super::api::url() {
                 navigate(&c, &u);
             }
         }
-        Err(e) => event::run_on_ui(move || failed(e)),
+        // Opened just as the browser was exiting (0x8007139F): once more with a fresh environment.
+        Err(_) if !RETRIED.with(|r| r.replace(true)) => {
+            crate::plugins::webview::forget_env();
+            if let Err(e) = ensure() {
+                event::run_on_ui(move || failed(e));
+            }
+        }
+        Err(e) => {
+            RETRIED.with(|r| r.set(false));
+            event::run_on_ui(move || failed(e));
+        }
     }
 }
 
@@ -440,6 +470,7 @@ impl Plugin for Host {
     fn event(&mut self, ev: &Event) {
         match ev {
             Event::Timer(TIMER_OPEN) => open(),
+            Event::Timer(TIMER_RELEASE) => release(),
             Event::Timer(TIMER_DEADLINE) => {
                 win::kill_timer(TIMER_DEADLINE);
                 // Too late to pop anything up now (the user has moved on): drop this open. With
@@ -549,6 +580,17 @@ mod tests {
         }
         pump(&|| done.get(), 10);
         println!("board screenshot: {}", png.display());
+        // Idle: the page goes, and the browser with it; the next open brings both back.
+        hide();
+        release();
+        let t = std::time::Instant::now();
+        assert!(ctl().is_none() && !LOADED.with(|l| l.get()), "released");
+        pump(&|| crate::plugins::files::api::memory().1 == 0.0, 60); // seconds on a busy PC
+        assert_eq!(crate::plugins::files::api::memory().1, 0.0, "no WebView2 process left");
+        println!("MEASURE browser gone after {} ms", t.elapsed().as_millis());
+        ensure().expect("started again");
+        pump(&|| LOADED.with(|l| l.get()), 20);
+        assert!(LOADED.with(|l| l.get()), "reopens after a release");
         reset();
     }
 }

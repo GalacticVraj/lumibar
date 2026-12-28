@@ -27,7 +27,6 @@ pub mod namecall;
 pub mod news;
 pub mod notes;
 pub mod notify;
-pub mod whatsapp;
 pub mod battery;
 pub mod board;
 pub mod files;
@@ -100,7 +99,6 @@ fn every() -> Vec<Box<dyn Plugin>> {
     vec![
         media::create(),
         notify::create(),
-        whatsapp::create(),
         tray::create(),
         calendar::create(),
         search::create(),

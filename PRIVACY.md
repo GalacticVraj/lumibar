@@ -13,7 +13,6 @@ It connects to the internet only for these features:
 | Search (selected text, or from search) | google.com, in your browser |
 | Connected calendars | the calendar links you add |
 | Creating Google Calendar meetings | Google, with your own key |
-| WhatsApp in LumiBar (off until you turn it on) | WhatsApp Web |
 | Wi-Fi sign-in | Microsoft's connection test page and your network's sign-in page |
 | Phone Drop, presenter and phone remote | your phone, directly over your Wi-Fi |
 

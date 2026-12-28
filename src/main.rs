@@ -237,11 +237,6 @@ fn main() {
         win::poke(plugins::eyecare::TIMER_PREVIEW_LONG);
         return;
     }
-    // `--whatsapp-demo`: WhatsApp's peek with sample messages, in the running LumiBar.
-    if args.iter().any(|a| a == "--whatsapp-demo") {
-        win::poke(plugins::whatsapp::TIMER_DEMO);
-        return;
-    }
     // `--water`: show the water reminder now in the running LumiBar.
     if args.iter().any(|a| a == "--water") {
         win::poke(plugins::eyecare::TIMER_PREVIEW_WATER);

@@ -60,17 +60,13 @@ It supports UniBox, Sophos/Cyberoam, FortiGate and most simple login forms. Page
 
 It fills in one Google account, and only on `accounts.google.com`. It isn't a password manager. For other sites use your browser's, or one like [Bitwarden](https://bitwarden.com/).
 
-## 6. WhatsApp
-
-Turn on *LumiBar settings > Calendar & calls > WhatsApp in LumiBar*, press **Win + Shift + W**, and scan the QR code from your phone (*WhatsApp > Linked devices*). It uses about 200 MB of memory. It is WhatsApp Web in its own window, and LumiBar has no connection to WhatsApp or Meta.
-
-## 7. Windows settings that help
+## 6. Windows settings that help
 
 - **Notifications in the island:** *Privacy & security > Notifications*, allow desktop apps to access notifications.
 - **Three-finger swipes:** *Bluetooth & devices > Touchpad > Three-finger gestures*, set to **Nothing**.
 - **Wi-Fi list:** *Privacy & security > Location*, on. Windows needs it to list networks.
 
-## 8. Claude Code
+## 7. Claude Code
 
 To see progress and "Claude needs you" in the island, add this to `%USERPROFILE%\.claude\settings.json`. Replace `YOU` with your Windows user folder. If the file already has `hooks`, add these entries to it.
 
@@ -91,7 +87,7 @@ From the Microsoft Store, the path is `C:/Users/YOU/AppData/Local/Microsoft/Wind
 
 Remove these entries if you uninstall LumiBar.
 
-## 9. Make it yours
+## 8. Make it yours
 
 Everything here is per person: nothing about your name, networks or accounts is in the app itself.
 
@@ -124,7 +120,7 @@ If the file has a mistake, LumiBar says where and keeps using the last good list
 
 **Another laptop.** LumiBar reads the screen size, scaling, battery, touchpad and taskbar pins from the PC it runs on. Without a battery, the charging features stay quiet; without a fingerprint reader, Windows Hello asks for your PIN or face.
 
-## 10. If you'd rather keep Windows' own
+## 9. If you'd rather keep Windows' own
 
 | To get back | Turn off |
 |---|---|

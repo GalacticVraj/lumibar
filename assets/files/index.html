@@ -1928,7 +1928,6 @@ function itemMenu(e, id) {
   menu(e.clientX, e.clientY, [{ tags: id }, { l: 'Open', k: 'Enter', a: () => [...st.sel].forEach(openItem) },
     ...(n.dir ? [{ l: 'Open in new tab', a: () => openInTab(id) }] : [{ l: 'Open with…', off: !one, a: () => toHost({ cmd: 'openwith', path: id }) }, { l: 'Preview', k: 'Space', a: () => preview(id) }]),
     '-', { l: 'Cut', k: 'Ctrl+X', a: () => clipSel(true) }, { l: 'Copy', k: 'Ctrl+C', a: () => clipSel(false) }, { l: 'Rename', k: 'F2', off: !one, a: () => startRename(id) }, { l: 'Delete', k: 'Del', a: () => deleteSel(false) },
-    ...(n.dir ? [] : [{ l: 'Send to WhatsApp', a: () => toHost({ cmd: 'whatsapp', paths: [...st.sel].filter(p => !(E.get(p) || {}).dir) }) }]),
     '-', { l: 'Copy path', off: !one, a: () => copyPath(id) },
     ...(st.q || isLoc(st.loc) ? [{ l: 'Open file location', a: () => showInFolder(id) }] : []),
     '-', { l: 'Show more options', k: 'Shift+F10', a: () => shellMenu(false) }, { l: 'Properties', k: 'Alt+Enter', a: props }]);

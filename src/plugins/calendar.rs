@@ -1265,22 +1265,6 @@ fn dmy() -> bool {
     !(r == ERROR_SUCCESS && buf[0] == '0' as u16)
 }
 
-/// A time named in a message ("dinner at 8 pm tomorrow?"): the event to offer, titled
-/// "who: what", and its description ("Tomorrow 8:00 PM"). Only messages naming a time.
-pub(crate) fn from_message(who: &str, text: &str) -> Option<(Draft, String)> {
-    from_message_at(who, text, utc_to_local(now()), dmy())
-}
-
-fn from_message_at(who: &str, text: &str, now: i64, dmy: bool) -> Option<(Draft, String)> {
-    let sc = scan_text(text, now.div_euclid(DAY), dmy);
-    sc.time?;
-    let what: String = sc.title.trim_end_matches(['?', '!', '.', ',']).chars().take(50).collect();
-    let title = if what.is_empty() { who.to_string() } else { format!("{who}: {what}") };
-    let d = draft_of(Scan { title, ..sc }, now, false);
-    let s = describe(&d, now);
-    Some((d, s))
-}
-
 /// The palette's live parse of what's typed (None = not a calendar command).
 pub fn quick(q: &str) -> Option<(Draft, String)> {
     let now = utc_to_local(now());
@@ -3103,23 +3087,5 @@ BEGIN:VEVENT\r\nDTSTART:20300101T000000Z\r\nSUMMARY:Far away\r\nEND:VEVENT\r\nEN
         assert_eq!(clock_text(at(2026, 1, 1, 12, 0)), "12:00 PM");
         assert_eq!(dur_text(12 * 60), "12 min");
         assert_eq!(dur_text(3600), "1 h");
-    }
-}
-
-#[cfg(test)]
-mod message_tests {
-    use super::*;
-
-    #[test]
-    fn a_time_in_a_message_becomes_an_event() {
-        // Monday 2026-12-07, 10:00 local.
-        let now = 20_429 * DAY + 10 * 3600;
-        let (d, _) = from_message_at("Mom", "Dinner at 8 pm tomorrow?", now, true).expect("a time");
-        assert_eq!(d.start, (20_429 + 1) * DAY + 20 * 3600, "tomorrow 8 PM");
-        assert!(d.title.starts_with("Mom: Dinner"), "{}", d.title);
-        assert!(from_message_at("Raj", "call me at 5:30 pm", now, true).is_some());
-        assert!(from_message_at("Raj", "ok see you", now, true).is_none());
-        assert!(from_message_at("Raj", "I owe you 500 rupees", now, true).is_none());
-        assert!(from_message_at("Raj", "see you tomorrow", now, true).is_none(), "a day alone is too vague");
     }
 }

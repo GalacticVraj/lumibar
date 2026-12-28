@@ -453,7 +453,7 @@ fn stats() -> Value {
     json!({"lumibar_mb": me, "webview_mb": wv})
 }
 
-pub(super) fn memory() -> (f64, f64) {
+pub(crate) fn memory() -> (f64, f64) {
     use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::System::Diagnostics::ToolHelp::*;
     use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX};

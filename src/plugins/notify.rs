@@ -250,16 +250,6 @@ impl View for Ask {
 }
 
 thread_local! {
-    /// This batch's WhatsApp notifications LumiBar's own WhatsApp had already shown.
-    static WA_DUP: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
-}
-
-/// A notification from WhatsApp (WhatsApp Web in a browser, or the app)?
-pub(super) fn is_whatsapp(site: Option<&str>, aumid: &str) -> bool {
-    site.is_some_and(|s| s.eq_ignore_ascii_case("web.whatsapp.com")) || aumid.to_lowercase().contains("whatsapp")
-}
-
-thread_local! {
     /// The island pill of a copy or move in Lumi Files, while it runs.
     static FILEOP: RefCell<Option<Rc<RefCell<Toast>>>> = const { RefCell::new(None) };
 }
@@ -1131,21 +1121,8 @@ impl Notify {
             let day = local_day();
             stats_mut(|st| fresh.iter().for_each(|n| st.count(day, &n.app)));
             // The app's dock icon hops and keeps a badge until you switch to it.
-            // (A browser's WhatsApp copy LumiBar's own WhatsApp already showed is left out.)
-            let dup = |n: &Notif| is_whatsapp(n.site.as_deref(), &n.aumid) && super::whatsapp::already_have(&n.title, &n.body);
-            crate::dock::app_notified(fresh.iter().filter(|n| !dup(n)).flat_map(|n| [n.aumid.clone(), n.app.clone()]).collect());
-            // WhatsApp goes to its own pill (count, peek, held through calls). A copy it already
-            // has is dropped there; one it didn't have still shows as the usual card below.
-            let wa_dup: Vec<u32> = fresh.iter().filter(|n| is_whatsapp(n.site.as_deref(), &n.aumid) && super::whatsapp::already_have(&n.title, &n.body)).map(|n| n.id).collect();
-            WA_DUP.with(|d| *d.borrow_mut() = wa_dup);
-            for n in fresh.iter().filter(|n| is_whatsapp(n.site.as_deref(), &n.aumid)) {
-                super::whatsapp::from_toast(&n.title, &n.body, n.site.clone(), &n.aumid);
-            }
+            crate::dock::app_notified(fresh.iter().flat_map(|n| [n.aumid.clone(), n.app.clone()]).collect());
         }
-        // A browser's WhatsApp copy of a message LumiBar's own WhatsApp already showed isn't
-        // mirrored again.
-        let dups = WA_DUP.with(|d| std::mem::take(&mut *d.borrow_mut()));
-        let fresh: Vec<Notif> = fresh.into_iter().filter(|n| !dups.contains(&n.id)).collect();
         let Some(n) = fresh.first().filter(|_| settings().mirror_notifications) else { return };
         if holding() {
             self.held += fresh.len();
@@ -1398,13 +1375,6 @@ pub fn create() -> Box<dyn Plugin> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn tells_whatsapp_notifications_apart() {
-        assert!(is_whatsapp(Some("web.whatsapp.com"), "Chrome"));
-        assert!(is_whatsapp(None, "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App"));
-        assert!(!is_whatsapp(Some("mail.google.com"), "Chrome"));
-    }
 
     #[test]
     fn partial_downloads() {

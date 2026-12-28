@@ -12,6 +12,8 @@ use crate::{apps, dock::Dock, ghost::Ghosts, input, island, motion, shell, syste
 pub const TIMER_TASKBAR: usize = 0x7A5B;
 pub const TIMER_DISPLAY: usize = 0xD15B;
 pub const TIMER_LOCATION: usize = 0x10CA;
+/// Every 5 min, when nothing moves: give back memory kept only for reuse.
+const TIMER_TRIM: usize = 0xE7B2;
 /// Explorer restarted (TaskbarCreated): take the new taskbar over again.
 pub const TIMER_EXPLORER: usize = 0xE7B1;
 
@@ -55,6 +57,7 @@ impl App {
         }
         input::start();
         win::set_timer(TIMER_TASKBAR, 3000);
+        win::set_timer(TIMER_TRIM, 5 * 60_000);
         motion::request_frame();
         Ok(app)
     }
@@ -124,6 +127,14 @@ impl App {
                     system::explorer_restarted();
                     self.applied = None;
                     self.apply_system();
+                }
+                TIMER_TRIM if !motion::frames_running() => {
+                    let before = plugins::files::api::memory().0;
+                    if !crate::sheet::is_open("search") {
+                        plugins::search::drop_icons();
+                    }
+                    crate::gfx::trim();
+                    crate::dlog(&format!("trim: {before} -> {} MB", plugins::files::api::memory().0));
                 }
                 TIMER_LOCATION => {
                     win::kill_timer(TIMER_LOCATION);

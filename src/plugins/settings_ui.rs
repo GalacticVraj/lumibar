@@ -147,8 +147,7 @@ const F_SHARE: usize = 34;
 const F_CALL_BATTERY: usize = 35;
 const F_FILES: usize = 36;
 const F_WATER: usize = 37;
-const F_WHATSAPP: usize = 38;
-const FLAGS: [Flag; 39] = [
+const FLAGS: [Flag; 38] = [
     (|s| s.hide_taskbar, |s, v| s.hide_taskbar = v),
     (|s| s.reserve_space, |s, v| s.reserve_space = v),
     (|s| s.replace_alt_tab, |s, v| s.replace_alt_tab = v),
@@ -187,7 +186,6 @@ const FLAGS: [Flag; 39] = [
     (|s| s.call_battery, |s, v| s.call_battery = v),
     (|s| s.files_takeover, |s, v| s.files_takeover = v),
     (|s| s.water_reminder, |s, v| s.water_reminder = v),
-    (|s| s.whatsapp_on, |s, v| s.whatsapp_on = v),
 ];
 
 /// A number setting picked from a few chips. `key` is its Settings field (tests check it).
@@ -443,7 +441,6 @@ const PAGES: [Page; 10] = [
             Head("Messages and news"),
             Item("Notifications in the island", "Messages from other apps, held while you're busy.", Ctl::Flag(F_NOTIFY)),
             Item("Hold notifications", "While busy: kept until a call, game or focus ends. Never: always shown.", Ctl::Choice(C_NOTIFY_HOLD)),
-            Item("WhatsApp in LumiBar", "LumiBar keeps WhatsApp Web running (link it once with a QR code), so messages reach the island even with no tab open. Win+Shift+W opens it. Uses about 200 MB.", Ctl::Flag(F_WHATSAPP)),
             Item("Morning news", "Once a day after 7 AM, three headlines in the island. Choose the sources in Customize, Your lists.", Ctl::Flag(F_NEWS)),
             Head("Calls"),
             Item("Lower music while mic is on", "Music fades while you talk; the call stays loud.", Ctl::Flag(F_DUCK)),

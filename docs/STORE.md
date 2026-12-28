@@ -46,7 +46,7 @@ Every update needs a higher `version` in `Cargo.toml`.
 >
 > LumiBar asks before it hides the taskbar. Quit it and Windows is exactly as it was. No account, no ads, no telemetry.
 >
-> LumiBar isn't affiliated with Microsoft, Google, WhatsApp or Anthropic. WhatsApp and web features need the Microsoft Edge WebView2 Runtime, which is part of Windows 11.
+> LumiBar isn't affiliated with Microsoft, Google or Anthropic. Lumi Files and the dashboard need the Microsoft Edge WebView2 Runtime, which is part of Windows 11.
 
 ### Why it needs runFullTrust
 
@@ -57,7 +57,7 @@ Every update needs a higher `version` in `Cargo.toml`.
 > No login is needed. On first run LumiBar asks two questions: whether to use it in place of the taskbar, and whether to start at sign-in. Choosing No to the first leaves Windows unchanged.
 > Press Win + Space for search, and type "LumiBar settings" to open its settings. To quit, use LumiBar settings > System > Quit LumiBar; the taskbar comes back.
 > The keyboard hook handles LumiBar's shortcuts and the user's own text snippets. It keeps the last 48 characters in memory to match those snippets; nothing typed is written to disk or sent.
-> Optional features that need the user's own accounts (calendar links, WhatsApp Web, Google Calendar) are off until set up.
+> Optional features that need the user's own accounts (calendar links, Google Calendar) are off until set up.
 
 ## What could be refused
 

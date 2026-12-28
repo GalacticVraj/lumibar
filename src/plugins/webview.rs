@@ -15,6 +15,9 @@ use windows::Win32::Foundation::{E_NOINTERFACE, E_POINTER};
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 use windows::Win32::System::Registry::{RegGetValueW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ};
 
+/// A hidden page is closed after this long, and with the last one the whole browser exits.
+pub const IDLE_RELEASE_MS: u32 = 5 * 60 * 1000;
+
 type Waiter = Box<dyn FnOnce(Result<ICoreWebView2Environment>)>;
 
 thread_local! {

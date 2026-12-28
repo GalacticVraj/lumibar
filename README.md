@@ -30,7 +30,7 @@ irm https://raw.githubusercontent.com/GalacticVraj/lumibar/main/install.ps1 | ie
 
 **Or by hand:** download `LumiBar.exe` from the [latest release](https://github.com/GalacticVraj/lumibar/releases/latest) and double-click it. The exe isn't code-signed, so Windows may say "Windows protected your PC": choose *More info > Run anyway*.
 
-A guide opens on the first start. The steps for your calendar, Google Meet, campus Wi-Fi, fingerprint login and WhatsApp are in **[docs/SETUP.md](docs/SETUP.md)**.
+A guide opens on the first start. The steps for your calendar, Google Meet, campus Wi-Fi and fingerprint login are in **[docs/SETUP.md](docs/SETUP.md)**.
 
 **Update:** run the same command again, or double-click the newer exe. **Uninstall:** *Windows Settings > Apps > LumiBar*. The taskbar, File Explorer and Alt+Tab go back to Windows' own.
 
@@ -68,7 +68,7 @@ Every shortcut and setting is in the guide: **Win + Space**, then `guide`.
 - **Modules:** turn whole features off in *LumiBar settings > Customize > Modules*.
 - **Your lists:** type `customize` in search to change the news sources, study words, distracting sites and screen-share lines.
 
-Details are in [docs/SETUP.md](docs/SETUP.md#9-make-it-yours).
+Details are in [docs/SETUP.md](docs/SETUP.md#8-make-it-yours).
 
 ## Build it yourself
 
@@ -135,4 +135,4 @@ Bug reports and pull requests are welcome. Run `.\build.ps1 test` first, and des
 
 ## Credits and licence
 
-[MIT](LICENSE). Lumi Files uses [hairline](https://github.com/lucasmarkes/hairline) (MIT, © Lucas Marques). WhatsApp, Google and Claude are trademarks of their owners; LumiBar isn't affiliated with them.
+[MIT](LICENSE). Lumi Files uses [hairline](https://github.com/lucasmarkes/hairline) (MIT, © Lucas Marques). Google and Claude are trademarks of their owners; LumiBar isn't affiliated with them.
