@@ -24,7 +24,7 @@ use windows::Web::Http::Headers::HttpCredentialsHeaderValue;
 use windows::Web::Http::{HttpClient, HttpStringContent};
 
 use super::calendar::{self, Draft};
-use super::namecall::CallView;
+use super::callview::CallView;
 use crate::gfx::rgba;
 use crate::island::{self, Activity};
 use crate::ui;

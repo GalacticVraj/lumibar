@@ -219,11 +219,6 @@ fn main() {
         }
         return;
     }
-    // `--dashboard`: open the island dashboard in the running LumiBar.
-    if args.iter().any(|a| a == "--dashboard") {
-        win::poke(plugins::board::host::TIMER_OPEN);
-        return;
-    }
     // `--files ["<path>"]`: open Lumi Files (at the path) in the running LumiBar; with none
     // running (it crashed and left folders pointing here), Explorer opens it instead.
     if let Some(path) = plugins::files::takeover::files_arg(&args) {

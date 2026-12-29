@@ -15,7 +15,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 qrcode = { version = "0.14", default-features = false }
 windows-core = "0.58"
-# WebView2 COM bindings for the Settings board (board/host.rs). The board calls the runtime's
+# WebView2 COM bindings for Lumi Files (plugins/webview.rs). It calls the runtime's
 # EmbeddedBrowserWebView.dll directly, so no WebView2Loader.dll ships or is imported.
 webview2-com = "0.33"
 

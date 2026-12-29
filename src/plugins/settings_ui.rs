@@ -141,13 +141,12 @@ const F_INTRO: usize = 28;
 const F_HEAT: usize = 29;
 const F_PLACES: usize = 30;
 const F_NEWS: usize = 31;
-const F_NAME_ALERT: usize = 32;
-const F_TALK: usize = 33;
-const F_SHARE: usize = 34;
-const F_CALL_BATTERY: usize = 35;
-const F_FILES: usize = 36;
-const F_WATER: usize = 37;
-const FLAGS: [Flag; 38] = [
+const F_TALK: usize = 32;
+const F_SHARE: usize = 33;
+const F_CALL_BATTERY: usize = 34;
+const F_FILES: usize = 35;
+const F_WATER: usize = 36;
+const FLAGS: [Flag; 37] = [
     (|s| s.hide_taskbar, |s, v| s.hide_taskbar = v),
     (|s| s.reserve_space, |s, v| s.reserve_space = v),
     (|s| s.replace_alt_tab, |s, v| s.replace_alt_tab = v),
@@ -180,7 +179,6 @@ const FLAGS: [Flag; 38] = [
     (|s| s.heat_glow, |s, v| s.heat_glow = v),
     (|s| s.places_on, |s, v| s.places_on = v),
     (|s| s.news_brief, |s, v| s.news_brief = v),
-    (|s| s.name_alert, |s, v| s.name_alert = v),
     (|s| s.talk_meter, |s, v| s.talk_meter = v),
     (|s| s.share_safe, |s, v| s.share_safe = v),
     (|s| s.call_battery, |s, v| s.call_battery = v),
@@ -450,7 +448,6 @@ const PAGES: [Page; 10] = [
             Item("Connect Google Calendar", "Takes a minute. The link stays on this PC.", Ctl::Google),
             Item("Quick add", "Type \u{201C}add lunch tomorrow 1pm\u{201D} in search.", Ctl::Keys("Win + Space")),
             Item("Meeting mode", "While the mic is live, the island shows a mute pill.", Ctl::Note),
-            Item("Alert when someone says my name", "On a call, the island shows what you were asked. Uses Windows Live Captions, on this PC.", Ctl::Flag(F_NAME_ALERT)),
             Item("Talk-time meter", "A nudge if you've talked most of a call; after it, how the talking split.", Ctl::Flag(F_TALK)),
             Item("Screen-share safe mode", "While Meet shares your screen: notifications held, plain wallpaper, desktop icons hidden.", Ctl::Flag(F_SHARE)),
             Item("Battery check before calls", "Under 30% and not charging when Meet opens: a heads-up to plug in.", Ctl::Flag(F_CALL_BATTERY)),
@@ -697,14 +694,6 @@ pub const TIMER_PREVIEW_CALENDAR: usize = 0x5E7C;
 pub const TIMER_PREVIEW_HAND: usize = 0x5E7D;
 /// The home's 1 s live tick (clocks, countdowns) while it shows.
 const TIMER_DOT: usize = 0x5E7E;
-/// Open the Settings window (the board's "Settings" button posts this; it may run off the UI thread).
-const TIMER_OPEN_OLD: usize = 0x5E7F;
-
-/// The Settings window, from the island dashboard's "Settings" button (`act open_old_settings`).
-/// Safe to call from any thread.
-pub(crate) fn open_old_settings() {
-    event::post(Event::Timer(TIMER_OPEN_OLD));
-}
 /// `LumiBar --settings <page> [n]` (via win::WM_POKE_NEXUS): open Settings on page k scrolled
 /// n views down, as timer TIMER_PAGE + k * 16 + n. n of 8 and up opens the page's Advanced rows
 /// and scrolls n - 8 views (`--settings tune 9`: Tune-up, Advanced open, one view down).
@@ -913,7 +902,7 @@ fn dynamic_desc(ctl: Ctl) -> Option<String> {
         Ctl::Btn(_, Act::Say(q)) => {
             let st = settings();
             let (now, none) = match q {
-                "my name " => (st.your_name, "Not set. Used in the greeting, and to notice when a call mentions you."),
+                "my name " => (st.your_name, "Not set. Used in the greeting."),
                 "my birthday " => (st.birthday, "Not set. Balloons on the day."),
                 _ => (st.greeting, "Not set. Your own words, taking turns with \u{201C}Good Morning\u{201D}."),
             };
@@ -2116,8 +2105,6 @@ struct Win {
     cal_ver: u64,
     /// The cards home ("Your hand"), drawn over everything while active.
     hand: dot::Home,
-    /// Back to the cards from the classic pages.
-    hand_btn: Button,
     /// The control Tab is on (index into `stops`), and its outline.
     focus: Option<usize>,
     ring: [Fill; 4],
@@ -2188,9 +2175,6 @@ impl Win {
         let close = Button::glyph("\u{E8BB}", 11.0);
         add(&root, &close.root);
         let hand_layer = root.clone();
-        let mut hand_btn = Button::text("Dashboard", Font::text(12.5));
-        hand_btn.solid = true;
-        add(&root, &hand_btn.root);
         let view = container();
         add(&root, &view);
         if let Ok(clip) = comp().CreateInsetClip() {
@@ -2245,7 +2229,6 @@ impl Win {
             last_write: Instant::now(),
             cal_ver: super::calendar::status_ver(),
             hand: dot::Home::new(&hand_layer),
-            hand_btn,
             focus: None,
             ring: std::array::from_fn(|_| Fill::new(p.accent)),
         };
@@ -2428,10 +2411,6 @@ impl Win {
         self.title.pos((sd(SIDEBAR) + sd(MARGIN)) as f32, sd(22.0) as f32);
         let cb = sd(32.0);
         self.close.set_rect(Rect::new(w - sd(16.0) - cb, sd(14.0), cb, cb), (cb / 2.0) as f32);
-        let hw = match &self.hand_btn.content {
-            crate::ui::Content::Glyph(l) | crate::ui::Content::Text(l) => l.w as f64,
-        } + sd(28.0);
-        self.hand_btn.set_rect(Rect::new(w - sd(16.0) - cb - sd(8.0) - hw, sd(14.0), hw, cb), (cb / 2.0) as f32);
         self.hand.layout(w, h);
         let sr = self.search_rect();
         self.search_bg.frame(sr.x as f32, sr.y as f32, sr.w as f32, sr.h as f32, s(9.0));
@@ -2927,17 +2906,11 @@ impl Win {
             self.hand_out(o);
             return;
         }
-        if self.hand_btn.mouse(ev) && matches!(ev.kind, MouseKind::Up(Btn::Left)) {
-            // The island dashboard (not the old dark home).
-            self.hide();
-            crate::plugins::board::host::open();
-            return;
-        }
         if self.close.mouse(ev) && matches!(ev.kind, MouseKind::Up(Btn::Left)) {
             self.hide();
             return;
         }
-        let mut over = self.close.rect.contains(ev.x as f64, ev.y as f64) || self.hand_btn.rect.contains(ev.x as f64, ev.y as f64);
+        let mut over = self.close.rect.contains(ev.x as f64, ev.y as f64);
         // Sidebar.
         let mut pick = None;
         for (i, n) in self.nav.iter_mut().enumerate() {
@@ -3201,7 +3174,7 @@ impl Win {
             }
         }
         let mut m = self.open.step(dt);
-        m |= self.hand.tick(dt) | self.hand_btn.tick(dt);
+        m |= self.hand.tick(dt);
         let o = self.open.value;
         self.root.scale_about((0.96 + 0.04 * o) as f32, (self.w / 2.0) as f32, (self.h / 2.0) as f32);
         self.root.opacity(o.clamp(0.0, 1.0) as f32);
@@ -3274,7 +3247,7 @@ impl Plugin for SettingsUi {
 
     fn event(&mut self, ev: &Event) {
         match ev {
-            Event::Action(Action::OpenSettings) | Event::Timer(TIMER_OPEN_OLD | TIMER_PREVIEW_CALENDAR) => {
+            Event::Action(Action::OpenSettings) | Event::Timer(TIMER_PREVIEW_CALENDAR) => {
                 if self.win.is_none() {
                     self.win = Win::new().ok();
                 }
@@ -3537,11 +3510,11 @@ mod tests {
     #[test]
     fn tables_cover_every_setting() {
         // A new bool / number in Settings must get a row here (first_run_done is internal).
-        // Fields added for the board are set only there (docs/board-contract.md); the old window skips them.
-        const BOARD_ONLY: [&str; 1] = ["quiet"];
+        // Quiet has its switch in the tray menu.
+        const NOT_HERE: [&str; 1] = ["quiet"];
         let v = serde_json::to_value(Settings::default()).unwrap();
         let obj = v.as_object().unwrap();
-        let old = |k: &str| !BOARD_ONLY.contains(&k);
+        let old = |k: &str| !NOT_HERE.contains(&k);
         let bools = obj.iter().filter(|(k, v)| v.is_boolean() && k.as_str() != "first_run_done" && old(k)).count();
         // Chip choices (CHOICES) cover their own numbers; the rest are sliders.
         let nums = obj.iter().filter(|(k, v)| v.is_number() && !CHOICES.iter().any(|c| c.key == k.as_str()) && old(k)).count();

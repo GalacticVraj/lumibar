@@ -127,10 +127,6 @@ pub struct Settings {
     pub duck_level: u32,
     /// What happens when Claude needs you: "pause" (chime + pause media), "chime", "silent".
     pub claude_ask: String,
-    /// The dashboard's design: "sky" | "analog" | "digital" | "swiss" | "maximal" | "minimal".
-    pub board_style: String,
-    /// Its moving parts: "full" | "calm".
-    pub board_motion: String,
     /// When island notifications wait: "busy" (while you're busy) or "never".
     pub notify_hold: String,
     /// Quiet: hold every notification in the island until switched off.
@@ -165,8 +161,6 @@ pub struct Settings {
     pub places: Vec<Place>,
     /// Once a day after 7 AM: the island walks through three business headlines.
     pub news_brief: bool,
-    /// On a call, alert in the island when someone says your name (via Windows Live Captions).
-    pub name_alert: bool,
     /// On a call, nudge when you've talked most of it; after it, how the talking split.
     pub talk_meter: bool,
     /// While a browser shares your screen: hold notifications, plain wallpaper, hide desktop icons.
@@ -246,8 +240,6 @@ impl Default for Settings {
             battery_limit: 80,
             duck_level: 30,
             claude_ask: "pause".into(),
-            board_style: "sky".into(),
-            board_motion: "full".into(),
             notify_hold: "busy".into(),
             quiet: false,
             corners_delay_ms: 300,
@@ -266,7 +258,6 @@ impl Default for Settings {
             places: Vec::new(),
             modules_off: Vec::new(),
             news_brief: true,
-            name_alert: true,
             talk_meter: true,
             share_safe: true,
             call_battery: true,

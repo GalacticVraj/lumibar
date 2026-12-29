@@ -266,13 +266,6 @@ pub(super) fn recent_files(max: usize) -> Vec<String> {
     out
 }
 
-/// The newest `max` recent files with their Windows icons (PNG), for the dashboard. Blocks: worker
-/// threads only.
-pub(crate) fn recent_with_icons(max: usize) -> Vec<(String, Option<Vec<u8>>)> {
-    let files = on_shell(move || recent_files(max), Duration::from_secs(5)).unwrap_or_default();
-    files.into_iter().map(|p| (p.clone(), on_shell(move || icon_png(&p, 32).ok(), Duration::from_secs(2)).flatten())).collect()
-}
-
 fn link_target(lnk: &std::path::Path) -> Option<String> {
     unsafe {
         let sl: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).ok()?;

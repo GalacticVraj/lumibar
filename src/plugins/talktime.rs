@@ -16,7 +16,7 @@ use windows::Win32::Media::Audio::Endpoints::IAudioMeterInformation;
 use windows::Win32::Media::Audio::{eCapture, eConsole, eRender, IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator, MMDeviceEnumerator};
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED};
 
-use super::namecall::CallView;
+use super::callview::CallView;
 use crate::gfx::rgba;
 use crate::island::{self, Activity};
 use crate::theme::settings;

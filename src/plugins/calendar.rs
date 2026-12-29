@@ -1270,16 +1270,6 @@ pub fn quick(q: &str) -> Option<(Draft, String)> {
     })
 }
 
-/// The dashboard's add box: like `quick`, without needing "add" in front. Something with a time is
-/// an event; without one it's a task ("pay rent friday").
-pub(crate) fn quick_free(q: &str) -> Option<(Draft, String)> {
-    let first = q.split_whitespace().next()?.to_lowercase();
-    if ["add", "todo", "remind"].contains(&first.as_str()) {
-        return quick(q);
-    }
-    quick(&format!("add {q}")).filter(|(d, _)| !d.all_day).or_else(|| quick(&format!("todo {q}")))
-}
-
 // ───────────────────────────── tray calendar card ─────────────────────────────
 
 fn src_color(src: u8) -> Color {
@@ -3023,10 +3013,6 @@ BEGIN:VEVENT\r\nDTSTART:20300101T000000Z\r\nSUMMARY:Far away\r\nEND:VEVENT\r\nEN
         assert_eq!(p("add party dec 3").unwrap().start, at(2026, 12, 3, 0, 0));
         assert_eq!(p("add party 3rd december 8pm").unwrap().start, at(2026, 12, 3, 20, 0));
         assert_eq!(p("add trip 3/12").unwrap().start, at(2026, 12, 3, 0, 0), "d/m");
-        // The dashboard's add box: a time makes an event, no time a task.
-        assert!(quick_free("lunch tomorrow 1pm").is_some_and(|(d, _)| !d.task && !d.all_day && d.title == "Lunch"));
-        assert!(quick_free("pay rent friday").is_some_and(|(d, _)| d.task && d.title == "Pay rent"));
-        assert!(quick_free("todo call mom at 5pm").is_some_and(|(d, _)| d.task) && quick_free(" ").is_none() && quick_free("tomorrow").is_none());
         assert_eq!(parse_quick("add trip 3/12", now, false).unwrap().start, at(2027, 3, 12, 0, 0), "m/d, past → next year");
         assert_eq!(p("add jan 5 kickoff").unwrap().start, at(2027, 1, 5, 0, 0));
         assert_eq!(p("add noon walk").unwrap().start, at(2026, 11, 18, 12, 0));

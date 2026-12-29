@@ -349,24 +349,6 @@ fn clean(picked: [bool; 5], fg: String) -> Done {
     Done { picked, freed: free1.saturating_sub(free0), ram_gain, moved }
 }
 
-/// The board's junk estimate (worker thread; walks folders): what the board's clean frees.
-pub(crate) fn junk_bytes() -> u64 {
-    com_init();
-    let sc = scan();
-    sc.temp + sc.bin + sc.caches
-}
-
-/// The board's "Hold to clean" (worker thread): temp files, Recycle Bin and closed browsers'
-/// caches â€” the same categories `junk_bytes` counts. Returns the disk space freed.
-pub(crate) fn clean_junk() -> u64 {
-    com_init();
-    let mut picked = [false; 5];
-    for c in [Cat::Temp, Cat::Bin, Cat::Caches] {
-        picked[c as usize] = true;
-    }
-    clean(picked, String::new()).freed
-}
-
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ the sheet â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const CATS: [Cat; 5] = [Cat::Temp, Cat::Bin, Cat::Installers, Cat::Caches, Cat::Ram];

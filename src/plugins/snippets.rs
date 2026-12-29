@@ -137,33 +137,6 @@ fn save() {
     let _ = crate::theme::write_atomic(&file(), json.as_bytes());
 }
 
-/// Board (any thread): the saved (trigger, text) pairs, read from the file the UI keeps current.
-pub(crate) fn list() -> Vec<(String, String)> {
-    parse(std::fs::read_to_string(file()).ok().as_deref()).0.into_iter().map(|s| (s.trigger, s.text)).collect()
-}
-
-/// Board (any thread): replace every snippet. Invalid triggers, empty texts and repeated
-/// triggers are dropped (`list()` shows what was kept); the UI thread reloads and re-arms.
-pub(crate) fn set_all(list: Vec<(String, String)>) {
-    let clean = sanitize(list);
-    let _ = crate::theme::write_atomic(&file(), serde_json::to_string_pretty(&clean).unwrap_or_default().as_bytes());
-    crate::event::run_on_ui(|| {
-        load();
-        publish();
-    });
-}
-
-fn sanitize(list: Vec<(String, String)>) -> Vec<Snip> {
-    let mut out: Vec<Snip> = Vec::new();
-    for (trigger, text) in list {
-        let trigger = trigger.trim().to_string();
-        if valid_trigger(&trigger) && !text.is_empty() && !out.iter().any(|s| s.trigger.eq_ignore_ascii_case(&trigger)) {
-            out.push(Snip { trigger, text });
-        }
-    }
-    out
-}
-
 /// Hand the input thread the triggers to watch (none when the feature is off).
 fn publish() {
     let on = settings().snippets;
@@ -857,13 +830,6 @@ mod tests {
         assert_eq!(clip_text(&vec![(8, vec![1, 2, 3])]), ""); // a picture has no text
         assert_eq!(users_clip(None, || text("mine")), text("mine"));
         assert_eq!(users_clip(Some(text("mine")), || text("our last expansion")), text("mine"));
-    }
-
-    #[test]
-    fn board_set_all_drops_invalid() {
-        let v = |a: &str, b: &str| (a.to_string(), b.to_string());
-        let got = sanitize(vec![v(" ;sig ", "Regards"), v(";SIG", "dupe"), v("sig", "no prefix"), v(";x", "short"), v(";empty", ""), v(";a b", "space")]);
-        assert_eq!(got, vec![Snip { trigger: ";sig".into(), text: "Regards".into() }]);
     }
 
     #[test]

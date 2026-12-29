@@ -726,139 +726,9 @@ pub fn open_heavy() {
     });
 }
 
-// ───────────────────────────── board ─────────────────────────────
-// Called from the board's server thread: no thread-locals, no UI.
-
-/// `guard_threshold_gb` in bytes (clamped to the board's 0.5–8 GB range).
+/// `guard_threshold_gb` in bytes (clamped to 0.5–8 GB range).
 fn threshold_bytes(gb: f64) -> u64 {
     (gb.clamp(0.5, 8.0) * GB as f64) as u64
-}
-
-/// One app in the board's "heavy apps" list. `name` is the exe ("chrome.exe": what `close`,
-/// `ignored` and `set_ignored` take), `cpu_pct` is a share of the whole CPU, like Task Manager.
-#[derive(Clone, Debug, PartialEq, serde::Serialize)]
-pub(crate) struct HeavyApp {
-    pub name: String,
-    pub label: String,
-    pub mem_mb: u64,
-    pub cpu_pct: f32,
-}
-
-/// The previous `heavy()` probe: when, and pid → (creation time, cpu time).
-static HEAVY_PREV: std::sync::Mutex<Option<(Instant, HashMap<u32, (u64, u64)>)>> = std::sync::Mutex::new(None);
-
-/// The heaviest apps right now (memory + CPU), not system or ignored ones, top 8. CPU is measured
-/// since the previous call (the board polls); the first call waits 0.5 s for a baseline, so call
-/// it off the UI thread.
-pub(crate) fn heavy() -> Vec<HeavyApp> {
-    let mut prev = HEAVY_PREV.lock().unwrap_or_else(|e| e.into_inner());
-    let me = std::process::id();
-    let snap: Vec<(u32, u32, String)> = snapshot().into_iter().filter(|p| p.0 != 0 && p.0 != me).collect();
-    if prev.as_ref().map_or(true, |(t, _)| t.elapsed().as_secs() > 30) {
-        let base = snap.iter().filter_map(|p| probe(p.0, false).map(|(c, cpu, _, _)| (p.0, (c, cpu)))).collect();
-        *prev = Some((Instant::now(), base));
-        std::thread::sleep(std::time::Duration::from_millis(500));
-    }
-    let (t0, before) = prev.take().unwrap_or_else(|| (Instant::now(), HashMap::new()));
-    let span = t0.elapsed().as_secs_f64().max(0.05);
-    let mut now = HashMap::new();
-    let mut rows: Vec<(String, u32, String, Option<(f64, f64)>, u64)> = Vec::new();
-    for (pid, _, name) in &snap {
-        let Some((c, cpu, mem, path)) = probe(*pid, true) else { continue };
-        now.insert(*pid, (c, cpu));
-        if denied(name, &path) {
-            continue;
-        }
-        // A process born since the last probe has no baseline: its CPU isn't counted yet.
-        let d = before.get(pid).filter(|b| b.0 == c).map(|b| (cpu.saturating_sub(b.1) as f64 / 1e7, span));
-        rows.push((name.clone(), *pid, path, d, mem));
-    }
-    *prev = Some((Instant::now(), now));
-    drop(prev);
-    let cores = std::thread::available_parallelism().map_or(1, |n| n.get()) as f64;
-    let ignored = ignored_list();
-    let mut list: Vec<(HeavyApp, String)> = aggregate(rows.iter().map(|r| (r.0.as_str(), r.1, r.2.as_str(), r.3, r.4)))
-        .into_iter()
-        .filter(|a| !ignored.contains(&a.exe) && !BOARD_SKIP.contains(&a.exe.as_str()))
-        .map(|a| (HeavyApp { label: String::new(), mem_mb: a.mem / MB, cpu_pct: (a.cpu_s / span * 100.0 / cores) as f32, name: a.exe }, a.path))
-        .filter(|(a, _)| worth_listing(a))
-        .collect();
-    // Impact: memory (GB) plus CPU (a quarter of the machine ≈ 1 GB).
-    let impact = |a: &HeavyApp| a.mem_mb as f64 / 1024.0 + a.cpu_pct as f64 / 25.0;
-    list.sort_by(|a, b| impact(&b.0).total_cmp(&impact(&a.0)));
-    list.truncate(8);
-    list.into_iter().map(|(a, path)| HeavyApp { label: label(&a.name, &path), ..a }).collect()
-}
-
-/// Shared WebView2 runtime processes (the board's own host among them): closing one breaks
-/// every app embedding it, and they'd all read "Edge".
-const BOARD_SKIP: [&str; 1] = ["msedgewebview2.exe"];
-
-/// Small, idle helpers (a shell, a 30 MB terminal) aren't "heavy".
-fn worth_listing(a: &HeavyApp) -> bool {
-    a.mem_mb >= 100 || a.cpu_pct >= 10.0
-}
-
-/// A known short name ("Chrome"), else the exe's own description ("Windows Terminal"), else
-/// the capitalised exe name.
-fn label(exe: &str, path: &str) -> String {
-    let f = friendly(exe);
-    let stem = std::path::Path::new(exe).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-    if !f.eq_ignore_ascii_case(&stem) {
-        return f;
-    }
-    let desc = super::tune::version_strings(path).0;
-    if (1..=40).contains(&desc.chars().count()) { desc } else { f }
-}
-
-/// Close an app politely (WM_CLOSE to each of its windows, on the UI thread). False when it isn't
-/// running or has no window to close (the board doesn't force-close).
-pub(crate) fn close(name: &str) -> bool {
-    let exe = name.to_lowercase();
-    let pids: HashSet<u32> = snapshot().into_iter().filter(|p| p.2 == exe && p.0 != std::process::id()).map(|p| p.0).collect();
-    let wins = app_windows(&pids);
-    for h in &wins {
-        event::action(Action::Close(*h));
-    }
-    !wins.is_empty()
-}
-
-/// Visible, unowned top-level windows of these processes.
-fn app_windows(pids: &HashSet<u32>) -> Vec<isize> {
-    use windows::Win32::Foundation::{BOOL, HWND, LPARAM};
-    use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindow, IsWindowVisible, GW_OWNER};
-    unsafe extern "system" fn each(h: HWND, lp: LPARAM) -> BOOL {
-        let st = &mut *(lp.0 as *mut (&HashSet<u32>, Vec<isize>));
-        let mut pid = 0u32;
-        GetWindowThreadProcessId(h, Some(&mut pid));
-        if st.0.contains(&pid) && IsWindowVisible(h).as_bool() && !GetWindow(h, GW_OWNER).is_ok_and(|o| !o.0.is_null()) {
-            st.1.push(h.0 as isize);
-        }
-        BOOL(1)
-    }
-    if pids.is_empty() {
-        return Vec::new();
-    }
-    let mut st = (pids, Vec::new());
-    unsafe {
-        let _ = EnumWindows(Some(each), LPARAM(&mut st as *mut _ as isize));
-    }
-    st.1
-}
-
-/// Apps the guard never calls out (exe names, lower-cased).
-pub(crate) fn ignored() -> Vec<String> {
-    ignored_list()
-}
-
-pub(crate) fn set_ignored(list: Vec<String>) {
-    let mut out: Vec<String> = Vec::new();
-    for n in list.iter().map(|n| n.trim().to_lowercase()).filter(|n| !n.is_empty()) {
-        if !out.contains(&n) {
-            out.push(n);
-        }
-    }
-    save_ignored(&out);
 }
 
 // ───────────────────────────── plugin ─────────────────────────────
@@ -1172,17 +1042,6 @@ mod tests {
         assert!(excluded("chrome.exe", chrome, true, false, false)); // in use
         assert!(excluded("chrome.exe", chrome, false, true, false)); // playing / on a call
         assert!(excluded("chrome.exe", chrome, false, false, true)); // ignored
-    }
-
-    #[test]
-    fn board_heavy_list_rules() {
-        let app = |mem_mb, cpu_pct| HeavyApp { name: "x.exe".into(), label: String::new(), mem_mb, cpu_pct };
-        assert!(worth_listing(&app(2150, 0.0)) && worth_listing(&app(30, 25.0)));
-        assert!(!worth_listing(&app(4, 0.0)) && !worth_listing(&app(32, 1.0)));
-        assert!(BOARD_SKIP.contains(&"msedgewebview2.exe"));
-        // No version resource to read: known name, else the capitalised exe.
-        assert_eq!(label("msedge.exe", ""), "Edge");
-        assert_eq!(label("python.exe", ""), "Python");
     }
 
     fn hit(exe: &str) -> Hit {

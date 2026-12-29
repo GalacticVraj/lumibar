@@ -23,12 +23,12 @@ pub mod meetkeys;
 pub mod gestures;
 pub mod media;
 pub mod multitask;
-pub mod namecall;
+pub mod callview;
+pub mod http;
 pub mod news;
 pub mod notes;
 pub mod notify;
 pub mod battery;
-pub mod board;
 pub mod files;
 pub mod calendar;
 pub mod charge;
@@ -125,7 +125,6 @@ fn every() -> Vec<Box<dyn Plugin>> {
         snippets::create(),
         selection::create(),
         claude::create(),
-        board::create(),
         shots::create(),
         news::create(),
         notes::create(),

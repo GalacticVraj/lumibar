@@ -1,5 +1,4 @@
-//! Lumi Files' API: the page and everything it reads, on 127.0.0.1 only. Same rules as the
-//! board's server (`docs/board-contract.md`): a random 128-bit token on every request, the
+//! Lumi Files' API: the page and everything it reads, on 127.0.0.1 only: a random 128-bit token on every request, the
 //! `Host` header checked (no DNS rebinding), no CORS. Paths travel as the `path` query
 //! parameter, percent-encoded UTF-8.
 
@@ -13,14 +12,14 @@ use std::time::Duration;
 use serde_json::{json, Value};
 
 use super::{fsx, insights, ops, shell};
-use crate::plugins::board::api::{on_ui, read_request, Req};
+use crate::plugins::http::{on_ui, read_request, Req};
 use crate::plugins::phonedrop::{query_param, respond, token, token_eq, url_decode, write_head};
 
 const PAGE: &str = include_str!("../../../assets/files/index.html");
 /// Line drawings for empty and error states (MIT, see the file's header).
 const HAIRLINE: &str = include_str!("../../../assets/files/hairline.js");
 const CSP: &str = "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; img-src 'self' data: blob:; media-src 'self'; frame-src 'self'; connect-src 'self'; frame-ancestors 'none'";
-/// Event streams hold their connection, so allow more than the board does.
+/// Event streams hold their connection, so allow plenty.
 const MAX_CONN: usize = 32;
 const SHELL_WAIT: Duration = Duration::from_secs(5);
 

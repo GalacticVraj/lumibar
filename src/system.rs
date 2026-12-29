@@ -200,9 +200,12 @@ pub fn restore_all() {
     restore_native_animations();
 }
 
+/// LumiBar's own startup entry, as Tune-up names it.
+const STARTUP: &str = "u:LumiBar";
+
 /// Start the installed LumiBar at sign-in or stop it. A copy run "just this once" from Downloads
-/// or a zip never adds itself.
-pub fn set_autostart(on: bool) {
+/// or a zip never adds itself. `starting`: LumiBar just opened (not a switch flipped in Settings).
+pub fn set_autostart(on: bool, starting: bool) {
     if crate::install::store() {
         std::thread::spawn(move || {
             // Turned off in Windows' own Startup list: only the user can turn it on again there.
@@ -214,7 +217,17 @@ pub fn set_autostart(on: bool) {
     }
     let exe = std::env::current_exe().ok().filter(|_| crate::install::installed());
     match (on, exe) {
-        (true, Some(exe)) => set_run_key(Some(&exe)),
+        // Windows keeps its own switch for the entry (Settings > Apps > Startup, Task Manager).
+        // Off there: our switch shows it, and turning ours on turns that one on too.
+        (true, Some(_)) if starting && !crate::plugins::tune::startup_on(STARTUP) => {
+            crate::event::run_on_ui(|| crate::theme::update(|s| s.start_with_windows = false));
+        }
+        (true, Some(exe)) => {
+            set_run_key(Some(&exe));
+            if !crate::plugins::tune::startup_on(STARTUP) {
+                crate::plugins::tune::set_startup(STARTUP, true);
+            }
+        }
         (true, None) => {}
         (false, _) => set_run_key(None),
     }

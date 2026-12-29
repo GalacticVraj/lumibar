@@ -82,11 +82,6 @@ pub(crate) fn buds() -> Option<(String, u8)> {
     snapshot().buds.and_then(|b| b.into_iter().next())
 }
 
-/// The dashboard's Bluetooth lever (any thread: the switch runs on a worker).
-pub(crate) fn board_bluetooth(on: bool) {
-    set_radio(RadioKind::Bluetooth, on);
-}
-
 fn snapshot() -> Status {
     STATUS.lock().unwrap().clone()
 }
@@ -95,28 +90,6 @@ fn snapshot() -> Status {
 pub(crate) fn wifi_ssid() -> Option<String> {
     let s = STATUS.lock().unwrap();
     (s.wlan && !s.ssid.is_empty()).then(|| s.ssid.clone())
-}
-
-/// The board's `battery`, `wifi`, `bluetooth` and `buds` (any thread). Unknowns stay null.
-pub(crate) fn board_json() -> serde_json::Value {
-    use serde_json::json;
-    let s = snapshot();
-    let saved = super::portal::saved().map(|(ssid, _)| ssid);
-    json!({
-        "battery": s.battery.map(|(pct, charging, secs)| json!({ "pct": pct, "charging": charging, "secs_left": secs })),
-        "wifi": {
-            "on": s.wifi_on,
-            "ssid": s.wlan.then_some(&s.ssid),
-            "online": s.online,
-            "portal": s.portal.is_some(),
-            // The saved sign-in that "Forget" removes (network name only; the password is never read here).
-            "saved_signin": saved.is_some(),
-            "saved_ssid": saved,
-            "bars": s.wlan.then_some(s.bars),
-        },
-        "bluetooth": { "on": s.bt_on },
-        "buds": s.buds.map(|b| b.into_iter().map(|(name, pct)| json!({ "name": name, "pct": pct })).collect::<Vec<_>>()),
-    })
 }
 
 /// The sign-in page of the Wi-Fi we're on, while it asks for one.
@@ -133,8 +106,8 @@ impl Drop for Free {
     }
 }
 
-/// The board's "Sign in" (UI thread): the saved sign-in when there is one, else the portal page.
-pub(crate) fn board_sign_in() -> Result<&'static str, &'static str> {
+/// "Sign in" (UI thread): the saved sign-in when there is one, else the portal page.
+fn sign_in_now() -> Result<&'static str, &'static str> {
     let s = snapshot();
     let Some(url) = s.portal else { return Err("This network doesn't need a sign-in") };
     if auto_sign_in(&s.ssid, &url) {
@@ -1663,7 +1636,7 @@ impl View for TraySheet {
         }
         if sign {
             sheet::close(Some("tray"));
-            let _ = board_sign_in();
+            let _ = sign_in_now();
         } else if let Some(i) = fire {
             self.tile_action(i);
         }
@@ -2504,7 +2477,7 @@ impl View for WifiSheet {
         }
         if self.shared.borrow().status.portal.is_some() && clicked(&mut self.signin, ev) {
             sheet::close(Some("wifi"));
-            let _ = board_sign_in(); // the saved sign-in when there is one, else the browser
+            let _ = sign_in_now(); // the saved sign-in when there is one, else the browser
             return true;
         }
         if clicked(&mut self.more, ev) {

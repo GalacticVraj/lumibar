@@ -18,7 +18,6 @@ It connects to the internet only for these features:
 
 Things worth knowing:
 
-- **Name alert** uses Windows Live Captions, which run on your PC. Nothing is recorded. It is off until you set your name.
 - **Phone remote, presenter and Phone Drop** use plain HTTP on your local network, protected by a random code in the link. Use them on a network you trust: on open Wi-Fi someone could read the traffic and take over the remote.
 - **Debug logs** are written only if you turn them on (`LUMIBAR_DEBUG=1`). Read one before you share it.
 

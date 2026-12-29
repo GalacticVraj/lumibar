@@ -68,9 +68,9 @@ impl App {
         if self.applied == Some(key) {
             return;
         }
-        self.applied = Some(key);
+        let starting = self.applied.replace(key).is_none();
         input::apply_settings(&st);
-        system::set_autostart(st.start_with_windows);
+        system::set_autostart(st.start_with_windows, starting);
         if st.hide_taskbar {
             system::hide_taskbar();
             if st.reserve_space {

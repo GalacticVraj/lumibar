@@ -40,7 +40,7 @@ use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_INPRO
 use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW, IsWindowVisible, SendNotifyMessageW, SystemParametersInfoW, HWND_BROADCAST, SPI_GETDESKWALLPAPER, SPI_SETDESKWALLPAPER, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WM_SETTINGCHANGE};
 
-use super::namecall::CallView;
+use super::callview::CallView;
 use crate::gfx::rgba;
 use crate::island::{self, Activity};
 use crate::theme::settings;

@@ -663,56 +663,6 @@ fn holding() -> bool {
     holds(&s.notify_hold, s.quiet, busy)
 }
 
-/// App notifications seen today (since LumiBar started), per app, and how many are held now.
-/// Kept outside the UI thread's state so the board's server can read it.
-#[derive(Default)]
-struct Stats {
-    day: (u16, u16, u16),
-    today: u32,
-    held: u32,
-    by_app: Vec<(String, u32)>,
-}
-
-impl Stats {
-    fn roll(&mut self, day: (u16, u16, u16)) {
-        if day != self.day {
-            self.day = day;
-            self.today = 0;
-            self.by_app.clear();
-        }
-    }
-
-    fn count(&mut self, day: (u16, u16, u16), app: &str) {
-        self.roll(day);
-        self.today += 1;
-        match self.by_app.iter_mut().find(|(a, _)| a == app) {
-            Some((_, n)) => *n += 1,
-            None => self.by_app.push((app.to_string(), 1)),
-        }
-    }
-}
-
-static STATS: std::sync::Mutex<Stats> = std::sync::Mutex::new(Stats { day: (0, 0, 0), today: 0, held: 0, by_app: Vec::new() });
-
-pub(crate) fn local_day() -> (u16, u16, u16) {
-    let t = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };
-    (t.wYear, t.wMonth, t.wDay)
-}
-
-fn stats_mut<R>(f: impl FnOnce(&mut Stats) -> R) -> R {
-    f(&mut STATS.lock().unwrap_or_else(|e| e.into_inner()))
-}
-
-/// Board (any thread): (notifications today, held now, per app, most first).
-pub(crate) fn stats() -> (u32, u32, Vec<(String, u32)>) {
-    stats_mut(|s| {
-        s.roll(local_day());
-        let mut by = s.by_app.clone();
-        by.sort_by(|a, b| b.1.cmp(&a.1));
-        (s.today, s.held, by)
-    })
-}
-
 /// Unread count for the tray tile.
 pub(super) fn unread() -> usize {
     SEEN.with(|s| LIST.with(|l| l.borrow().iter().filter(|n| !s.borrow().contains(&n.id)).count()))
@@ -1118,15 +1068,12 @@ impl Notify {
             v.borrow_mut().build();
         }
         if !fresh.is_empty() {
-            let day = local_day();
-            stats_mut(|st| fresh.iter().for_each(|n| st.count(day, &n.app)));
             // The app's dock icon hops and keeps a badge until you switch to it.
             crate::dock::app_notified(fresh.iter().flat_map(|n| [n.aumid.clone(), n.app.clone()]).collect());
         }
         let Some(n) = fresh.first().filter(|_| settings().mirror_notifications) else { return };
         if holding() {
             self.held += fresh.len();
-            stats_mut(|st| st.held = self.held as u32);
             return;
         }
         let src = n.clone();
@@ -1145,7 +1092,6 @@ impl Notify {
             return;
         }
         let n = std::mem::take(&mut self.held);
-        stats_mut(|st| st.held = 0);
         let title = if n == 1 { "1 notification".to_string() } else { format!("{n} notifications") };
         let v = toast(Icon::Glyph("\u{EA8F}", palette().accent), &title, "while you were busy");
         transient("notif", 50, 6.0, v, Some(Rc::new(|| open_list(Anchor::Island))));
@@ -1401,7 +1347,7 @@ mod tests {
 
 #[cfg(test)]
 mod name_tests {
-    use super::{friendly, holds, Stats};
+    use super::{friendly, holds};
 
     #[test]
     fn friendly_names() {
@@ -1421,17 +1367,5 @@ mod name_tests {
         assert!(!holds("never", false, || true));
         assert!(holds("never", true, || false)); // quiet holds everything
         assert!(holds("busy", true, || false));
-    }
-
-    #[test]
-    fn stats_count_and_roll_daily() {
-        let mut s = Stats::default();
-        s.count((2026, 11, 19), "WhatsApp");
-        s.count((2026, 11, 19), "WhatsApp");
-        s.count((2026, 11, 19), "Outlook");
-        assert_eq!(s.today, 3);
-        assert_eq!(s.by_app, vec![("WhatsApp".to_string(), 2), ("Outlook".to_string(), 1)]);
-        s.count((2026, 11, 20), "Outlook");
-        assert_eq!((s.today, s.by_app.len()), (1, 1));
     }
 }

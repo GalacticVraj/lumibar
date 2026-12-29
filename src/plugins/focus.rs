@@ -237,12 +237,6 @@ pub fn focus_running() -> bool {
     s.phase == Phase::Running && remaining_ms(&s) > 0
 }
 
-/// Seconds left in the running session (0 when none).
-pub(crate) fn left_secs() -> u64 {
-    let s = ST.with(|c| c.get());
-    if s.phase == Phase::Running { (remaining_ms(&s) / 1000) as u64 } else { 0 }
-}
-
 /// Focus sessions finished today.
 pub fn sessions_today() -> u32 {
     ST.with(|c| c.get()).today
@@ -653,7 +647,6 @@ enum Act {
     Rename(String),
     Save,
     ScreenTime,
-    Dashboard,
 }
 
 struct Hub {
@@ -674,11 +667,6 @@ struct Hub {
     last_min: u32,
     /// The workspace being renamed (the field holds its new name).
     renaming: Option<String>,
-}
-
-/// The board's "Workspaces" link: the focus controls and saved workspaces.
-pub(crate) fn open_hub() {
-    sheet::open("focus-hub", hub(true), Anchor::Island, true);
 }
 
 /// Open the hub: the focus controls, plus workspaces when opened from the clock.
@@ -750,9 +738,6 @@ impl Hub {
         // ── Focus ──
         self.label("Focus", Font::semibold(15.0), p.text, 200.0, pad, y);
         self.button(Button::text("Screen time", Font::semibold(12.0)), Rect::new(sd(90.0), y - sd(3.0), sd(104.0), sd(26.0)), Act::ScreenTime);
-        if super::board::api::url().is_some() {
-            self.button(Button::text("Dashboard", Font::semibold(12.0)), Rect::new(sd(200.0), y - sd(3.0), sd(96.0), sd(26.0)), Act::Dashboard);
-        }
         let today = if st.today > 0 { format!("{} today", st.today) } else { String::new() };
         let tw = measure(&today, &Font::text(12.5), 200.0).0 as f64;
         self.label(&today, Font::text(12.5), p.subtext, 200.0, w - pad - tw, y + sd(2.0));
@@ -920,10 +905,6 @@ impl Hub {
                 self.rebuild();
             }
             Act::ScreenTime => super::screentime::open(),
-            Act::Dashboard => {
-                sheet::close(None);
-                super::board::host::open();
-            }
         }
     }
 

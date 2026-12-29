@@ -451,17 +451,6 @@ fn today() -> Day {
     STORE.with(|s| s.borrow().days.get(&k).cloned().unwrap_or_default())
 }
 
-/// The board (UI thread): (today's ms, yesterday's ms if recorded, today's apps, most used first).
-pub(crate) fn summary() -> (u64, Option<u64>, Vec<(String, u64)>, Vec<u64>) {
-    let d = today();
-    let total = d.total();
-    let yesterday = STORE.with(|s| s.borrow().days.get(&date_key(local_now().0 - 1)).map(Day::total));
-    let hours = d.hours.clone();
-    let mut top: Vec<(String, u64)> = d.apps.into_iter().collect();
-    top.sort_by(|a, b| b.1.cmp(&a.1));
-    (total, yesterday, top, hours)
-}
-
 fn fmt(ms: u64) -> String {
     let m = ms / 60_000;
     match (m / 60, m % 60) {

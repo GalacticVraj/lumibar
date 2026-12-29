@@ -567,7 +567,7 @@ fn battery_heads_up(pct: u8) {
     island::show(Activity {
         key: "call-battery".into(),
         priority: 80,
-        view: ui::view(super::namecall::CallView::new("Battery", rgba(255, 159, 10, 255), &format!("{pct}% left, plug in before the call"), "Video calls drain the battery fast")),
+        view: ui::view(super::callview::CallView::new("Battery", rgba(255, 159, 10, 255), &format!("{pct}% left, plug in before the call"), "Video calls drain the battery fast")),
         expanded: None,
         duration: Some(10.0),
         on_click: Some(Rc::new(|| island::hide("call-battery"))),
@@ -583,7 +583,6 @@ struct Corners {
     mic: Option<(String, bool)>,
     duck: Duck,
     dot: Option<PrivacyDot>,
-    name_call: super::namecall::NameCall,
     talk: super::talktime::TalkTime,
     share: super::sharesafe::ShareSafe,
     battery_warned: Option<std::time::Instant>,
@@ -635,11 +634,10 @@ impl Corners {
         let unmuted = now.as_ref().is_some_and(|(_, muted)| !muted);
         let talking = cap.as_ref().filter(|_| unmuted && settings().auto_duck).map(|(_, fam)| fam.as_str());
         self.duck.update(talking);
-        // A call (not dictation) holds the mic, muted or not: listen for your name, time the talking.
+        // A call (not dictation) holds the mic, muted or not: time the talking.
         let call = cap.as_ref().map(|(_, fam)| fam.as_str()).filter(|f| *f != "wispr flow");
         // Muted / mic-off joins hold no mic: an open Meet tab is a call too.
         let in_call = call.is_some() || super::sharesafe::meet_window_open();
-        self.name_call.tick(in_call);
         self.talk.tick(call);
         self.share.tick(in_call);
         let meet = in_call || is_meet(&crate::shell::window_title(win::hwnd_of(crate::shell::foreground())));
@@ -696,7 +694,7 @@ impl Plugin for Corners {
                         None => island::show(Activity {
                             key: "mic-mute".into(),
                             priority: 80,
-                            view: ui::view(super::namecall::CallView::new("Mic", if m { RED } else { rgba(48, 209, 88, 255) }, if m { "muted" } else { "on" }, "Win+Shift+K")),
+                            view: ui::view(super::callview::CallView::new("Mic", if m { RED } else { rgba(48, 209, 88, 255) }, if m { "muted" } else { "on" }, "Win+Shift+K")),
                             expanded: None,
                             duration: Some(3.0),
                             on_click: None,
@@ -722,7 +720,6 @@ impl Plugin for Corners {
     }
 
     fn shutdown(&mut self) {
-        self.name_call.stop(true);
         self.talk.finish(false);
         self.share.leave();
         self.duck.sync_registry();

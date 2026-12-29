@@ -233,7 +233,7 @@ impl Island {
             fresh: None,
         };
         let clock = ui::view(Clock::new());
-        // The resting capsule opens Focus & workspaces (the dashboard is a button in there).
+        // The resting capsule opens Focus & workspaces.
         let click: Rc<dyn Fn()> = Rc::new(|| {
             if let Some(f) = CLOCK_CLICK.with(|c| c.borrow().clone()) {
                 f();
@@ -564,7 +564,7 @@ impl Island {
         let inside = ev.x >= 0.0 && ev.y >= 0.0 && (ev.x as f64) < self.rect.w && (ev.y as f64) < self.rect.h && ev.kind != MouseKind::Leave;
         // Only an activity that does something on click glows, squishes and takes the hand
         // cursor (the volume HUD, "Copied", progress notesâ€¦ are read-only).
-        let clickable = self.cur().is_some_and(|l| l.a.expanded.is_some() || (l.a.on_click.is_some() && (l.a.key != "clock" || crate::plugins::board::api::url().is_some() || CLOCK_CLICK.with(|c| c.borrow().is_some()))));
+        let clickable = self.cur().is_some_and(|l| l.a.expanded.is_some() || (l.a.on_click.is_some() && (l.a.key != "clock" || CLOCK_CLICK.with(|c| c.borrow().is_some()))));
         let live = inside && clickable;
         if live != self.hovered {
             self.hovered = live;

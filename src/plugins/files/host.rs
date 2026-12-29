@@ -57,7 +57,7 @@ fn trace(what: &str) {
     crate::dlog(&format!("files: +{ms}ms {what}"));
 }
 
-// As in board::host: no RefCell borrow is held across a Win32 / WebView2 call.
+// No RefCell borrow is held across a Win32 / WebView2 call.
 
 fn hwnd() -> HWND {
     win::hwnd_of(HWND_.with(|c| c.get()))

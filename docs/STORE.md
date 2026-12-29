@@ -46,7 +46,7 @@ Every update needs a higher `version` in `Cargo.toml`.
 >
 > LumiBar asks before it hides the taskbar. Quit it and Windows is exactly as it was. No account, no ads, no telemetry.
 >
-> LumiBar isn't affiliated with Microsoft, Google or Anthropic. Lumi Files and the dashboard need the Microsoft Edge WebView2 Runtime, which is part of Windows 11.
+> LumiBar isn't affiliated with Microsoft, Google or Anthropic. Lumi Files needs the Microsoft Edge WebView2 Runtime, which is part of Windows 11.
 
 ### Why it needs runFullTrust
 
