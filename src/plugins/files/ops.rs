@@ -10,15 +10,15 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicIsize, Ordering};
 
 use serde::Serialize;
-use windows::core::{implement, w, Interface, Result, HRESULT, HSTRING, PCWSTR};
-use windows::Win32::Foundation::{E_ABORT, E_FAIL, FILETIME, HWND, LPARAM, LRESULT, POINT, WPARAM};
-use windows::Win32::UI::WindowsAndMessaging::{CreatePopupMenu, DestroyMenu, GetCursorPos, InsertMenuW, SetForegroundWindow, TrackPopupMenuEx, HMENU, MF_BYPOSITION, MF_ENABLED, MF_GRAYED, MF_SEPARATOR, MF_STRING, SW_SHOWNORMAL, TPM_RETURNCMD, TPM_RIGHTBUTTON};
+use windows::core::{implement, w, Interface, Result, GUID, HRESULT, HSTRING, PCWSTR};
+use windows::Win32::Foundation::{E_ABORT, E_FAIL, FILETIME, HWND, LPARAM, LRESULT, POINT, POINTL, WPARAM};
+use windows::Win32::UI::WindowsAndMessaging::{CreatePopupMenu, DestroyMenu, GetCursorPos, GetMenuItemCount, GetMenuItemID, InsertMenuW, SetForegroundWindow, TrackPopupMenuEx, HMENU, MF_BYPOSITION, MF_ENABLED, MF_GRAYED, MF_SEPARATOR, MF_STRING, SW_SHOWNORMAL, TPM_RETURNCMD, TPM_RIGHTBUTTON};
 use windows::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_NORMAL};
 use windows::Win32::System::Com::*;
 use windows::Win32::System::DataExchange::{IsClipboardFormatAvailable, RegisterClipboardFormatW};
 use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
-use windows::Win32::System::Ole::{OleFlushClipboard, OleGetClipboard, OleInitialize, OleSetClipboard, OleUninitialize, ReleaseStgMedium, CF_HDROP, DROPEFFECT_COPY, DROPEFFECT_LINK, DROPEFFECT_MOVE};
-use windows::Win32::System::SystemServices::SFGAO_FOLDER;
+use windows::Win32::System::Ole::{IDropTarget, OleFlushClipboard, OleGetClipboard, OleInitialize, OleSetClipboard, OleUninitialize, ReleaseStgMedium, CF_HDROP, DROPEFFECT_COPY, DROPEFFECT_LINK, DROPEFFECT_MOVE};
+use windows::Win32::System::SystemServices::{MK_LBUTTON, MODIFIERKEYS_FLAGS, SFGAO_FOLDER};
 use windows::Win32::UI::Shell::Common::ITEMIDLIST;
 use windows::Win32::UI::Shell::PropertiesSystem::{PSGetPropertyKeyFromName, PROPERTYKEY};
 use windows::Win32::UI::Shell::*;
@@ -586,6 +586,58 @@ fn invoke(cm: &IContextMenu, id: usize, pt: POINT) -> bool {
     unsafe { cm.InvokeCommand(&info as *const _ as *const CMINVOKECOMMANDINFO).is_ok() }
 }
 
+/// The id of the command called `verb` in a filled-in shell menu.
+fn find_verb(cm: &IContextMenu, menu: HMENU, verb: &str) -> Option<usize> {
+    let ids: Vec<u32> = unsafe { (0..GetMenuItemCount(menu)).map(|i| GetMenuItemID(menu, i)).collect() };
+    ids.into_iter().filter(|&id| id != u32::MAX && id >= MENU_FIRST).map(|id| (id - MENU_FIRST) as usize).find(|&id| verb_of(cm, id).eq_ignore_ascii_case(verb))
+}
+
+/// Do one of Windows' own commands on these items without showing its menu. False when Windows
+/// doesn't offer it for them. UI thread.
+pub(super) fn run_verb(paths: &[String], verb: &str) -> bool {
+    match verb {
+        "zip" => return send_to(paths, SEND_ZIP),
+        "desktop" => return send_to(paths, SEND_DESKTOP),
+        "terminal" => return paths.first().is_some_and(|p| terminal(p)),
+        _ => {}
+    }
+    let Some((cm, menu)) = shell_menu_for(paths, false) else { return false };
+    let mut pt = POINT::default();
+    let ok = unsafe {
+        let _ = GetCursorPos(&mut pt);
+        find_verb(&cm, menu, verb).is_some_and(|id| invoke(&cm, id, pt))
+    };
+    unsafe {
+        let _ = DestroyMenu(menu);
+    }
+    ok
+}
+
+/// Explorer's Send to > Compressed (zipped) folder, and > Desktop (create shortcut).
+const SEND_ZIP: GUID = GUID::from_u128(0x888DCA60_FC0A_11CF_8F0F_00C04FD7D062);
+const SEND_DESKTOP: GUID = GUID::from_u128(0x9E56BE61_C50F_11CF_9A2C_00A0C90A90CE);
+
+/// Hand the items to a Send to target, as Explorer does: by dropping them on it.
+fn send_to(paths: &[String], target: GUID) -> bool {
+    let Some(data) = data_object(paths) else { return false };
+    unsafe {
+        let Ok(t) = CoCreateInstance::<_, IDropTarget>(&target, None, CLSCTX_INPROC_SERVER) else { return false };
+        let (pt, mut eff) = (POINTL::default(), DROPEFFECT_COPY | DROPEFFECT_LINK);
+        if t.DragEnter(&data, MK_LBUTTON, pt, &mut eff).is_err() {
+            return false;
+        }
+        eff = DROPEFFECT_COPY | DROPEFFECT_LINK;
+        t.Drop(&data, MODIFIERKEYS_FLAGS(0), pt, &mut eff).is_ok()
+    }
+}
+
+/// Windows Terminal in this folder; PowerShell where Terminal isn't installed.
+fn terminal(dir: &str) -> bool {
+    let run = |exe: PCWSTR, args: PCWSTR| unsafe { ShellExecuteW(None, w!("open"), exe, args, &HSTRING::from(dir), SW_SHOWNORMAL).0 as isize > 32 };
+    // The folder goes as the working directory: no quoting to get wrong.
+    run(w!("wt.exe"), w!("-d .")) || run(w!("powershell.exe"), PCWSTR::null())
+}
+
 /// Forward a window message to the shell menu on screen, if any (host window procedure).
 pub(super) fn menu_msg(msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
     MENU.with(|m| {
@@ -642,9 +694,13 @@ fn hdrop_paths(data: &IDataObject) -> Vec<String> {
 /// on Lumi Files. Runs until the drop; call on the UI thread (OLE is initialised there).
 pub(super) fn drag_out(paths: &[String]) {
     let Some(data) = data_object(paths) else { return };
+    // Out of a ZIP: always a copy (what's there is LumiBar's unpacked one).
+    let how = if paths.iter().any(|p| super::unzip::is_copy(p)) { DROPEFFECT_COPY } else { DROPEFFECT_COPY | DROPEFFECT_MOVE | DROPEFFECT_LINK };
     // After the current event: LumiBar keeps running during the drag (the dock rises for it).
     crate::later(move || unsafe {
-        let _ = crate::modal(|| SHDoDragDrop(HWND(OWNER.load(Ordering::Relaxed) as _), &data, None, DROPEFFECT_COPY | DROPEFFECT_MOVE | DROPEFFECT_LINK));
+        super::host::drag_start();
+        let _ = crate::modal(|| SHDoDragDrop(HWND(OWNER.load(Ordering::Relaxed) as _), &data, None, how));
+        super::host::drag_done();
     });
 }
 
@@ -724,8 +780,8 @@ mod tests {
         assert_eq!(p.step(200, 100), Some(50));
         assert_eq!(p.step(0, 0), None);
     }
-    use windows::Win32::UI::WindowsAndMessaging::{GetMenuItemCount, GetMenuItemID};
     use std::path::{Path, PathBuf};
+    use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, PeekMessageW, MSG, PM_REMOVE};
 
     fn tmp(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("lumifiles-ops-{}-{name}", std::process::id()));
@@ -770,9 +826,7 @@ mod tests {
 
     /// Run the command called `verb` in a shell menu, as a click on it does.
     fn click(cm: &IContextMenu, menu: HMENU, verb: &str) -> bool {
-        let ids = unsafe { (0..GetMenuItemCount(menu)).map(|i| GetMenuItemID(menu, i)).collect::<Vec<_>>() };
-        let hit = ids.into_iter().filter(|&id| id != u32::MAX && id >= MENU_FIRST).map(|id| (id - MENU_FIRST) as usize).find(|&id| verb_of(cm, id) == verb);
-        hit.is_some_and(|id| invoke(cm, id, POINT::default()))
+        find_verb(cm, menu, verb).is_some_and(|id| invoke(cm, id, POINT::default()))
     }
 
     #[test]
@@ -799,6 +853,52 @@ mod tests {
         });
         assert_eq!(paste, Some((MF_GRAYED.0, MF_ENABLED.0)), "Paste is there, and on once something is copied");
         assert_eq!(get_clipboard(), (vec![s(&src)], false));
+    }
+
+    /// The right-click menu's commands are found by these names, and really do their thing.
+    #[test]
+    fn windows_own_commands_run_by_name() {
+        let d = tmp("verbs");
+        let (a, dir, zip, bat) = (d.join("a.txt"), d.join("dir"), d.join("z.zip"), d.join("r.bat"));
+        std::fs::write(&a, b"A").unwrap();
+        std::fs::write(&bat, b"rem").unwrap();
+        std::fs::write(&zip, [b"PK\x05\x06".as_slice(), &[0; 18]].concat()).unwrap();
+        std::fs::create_dir(&dir).unwrap();
+        for (p, verbs) in [(&a, &["print", "link", "Windows.ModernShare"][..]), (&dir, &["pintohome", "link"][..]), (&zip, &["extract"][..]), (&bat, &["runas", "edit"][..])] {
+            for v in verbs {
+                let p = s(p);
+                let found = on_ole(move || {
+                    let (cm, menu) = shell_menu_for(&[p], false).expect("a menu");
+                    let f = find_verb(&cm, menu, v).is_some();
+                    unsafe {
+                        let _ = DestroyMenu(menu);
+                    }
+                    f
+                });
+                assert_eq!(found, Some(true), "Windows offers {v}");
+            }
+        }
+        // Create shortcut and Compress to ZIP file, for real.
+        let p = s(&a);
+        let done = on_ole(move || {
+            let ok = (run_verb(&[p.clone()], "link"), run_verb(&[p.clone()], "zip"), run_verb(&[p], "no-such-command"));
+            // The zip is made on a thread of Windows' own, which needs this one's messages handled.
+            let t = std::time::Instant::now();
+            while t.elapsed().as_secs() < 10 && !std::fs::metadata(d.join("a.zip")).is_ok_and(|m| m.len() > 22) {
+                unsafe {
+                    let mut m = MSG::default();
+                    while PeekMessageW(&mut m, None, 0, 0, PM_REMOVE).as_bool() {
+                        DispatchMessageW(&m);
+                    }
+                }
+                std::thread::sleep(std::time::Duration::from_millis(30));
+            }
+            (ok, std::fs::read_dir(&d).unwrap().flatten().any(|e| e.path().extension().is_some_and(|x| x == "lnk")), std::fs::metadata(d.join("a.zip")).map(|m| m.len()).unwrap_or(0))
+        })
+        .unwrap();
+        assert_eq!(done.0, (true, true, false));
+        assert!(done.1, "a shortcut beside the file");
+        assert!(done.2 > 22, "a zip with the file in it: {done:?}");
     }
 
     #[test]

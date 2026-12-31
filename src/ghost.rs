@@ -73,9 +73,9 @@ const RESTORE: SpringSpec = SpringSpec { response: 0.44, damping: 0.72 };
 const OPEN: SpringSpec = SpringSpec { response: 0.6, damping: 0.82 };
 /// The dust: how long it takes (s, at 1× speed), the share of it the sweep takes to cross the
 /// window, and how many pieces across.
-const DUST_SECS: f64 = 1.2;
+const DUST_SECS: f64 = 0.75;
 const SWEEP: f64 = 0.45;
-const DUST_COLS: usize = 26;
+const DUST_COLS: usize = 18;
 
 enum Kind {
     /// Live (minimized) window growing back out of its dock icon.

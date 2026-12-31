@@ -15,6 +15,10 @@ async page => {
   ok(await page.locator('#main [data-id].sel .nm', { hasText: 'ideas.md' }).count() === 1, 'and selects the copy');
   await page.keyboard.press('Control+z'); await page.waitForTimeout(300);
   ok(!(await names()).includes('ideas.md'), 'Ctrl+Z undoes the copy');
+  await page.keyboard.press('Control+y'); await page.waitForTimeout(300);
+  ok((await names()).includes('ideas.md'), 'Ctrl+Y does it again');
+  await page.keyboard.press('Control+z'); await page.waitForTimeout(300);
+  ok(!(await names()).includes('ideas.md'), 'and it can be undone again');
 
   // Rename in place, then undo
   await go(J('Documents')); await pick('Budget_2026.xlsx'); await page.keyboard.press('F2'); await page.waitForTimeout(100);

@@ -241,8 +241,9 @@ fn known_path(id: &windows::core::GUID) -> Option<String> {
     }
 }
 
-/// Files Windows lists under Recent, newest first, that still exist. Shell thread.
-pub(super) fn recent_files(max: usize) -> Vec<String> {
+/// Files Windows lists under Recent, newest first, that still exist, and when each was opened
+/// (unix ms). Shell thread.
+pub(super) fn recent_files(max: usize) -> Vec<(String, u64)> {
     let Some(dir) = known_path(&FOLDERID_Recent) else { return Vec::new() };
     let mut links: Vec<(std::time::SystemTime, std::path::PathBuf)> = std::fs::read_dir(dir)
         .into_iter()
@@ -252,14 +253,14 @@ pub(super) fn recent_files(max: usize) -> Vec<String> {
         .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
         .collect();
     links.sort_by(|a, b| b.0.cmp(&a.0));
-    let mut out = Vec::new();
-    for (_, lnk) in links {
+    let mut out: Vec<(String, u64)> = Vec::new();
+    for (when, lnk) in links {
         if out.len() >= max {
             break;
         }
         if let Some(t) = link_target(&lnk) {
-            if std::path::Path::new(&t).is_file() && !out.contains(&t) {
-                out.push(t);
+            if std::path::Path::new(&t).is_file() && !out.iter().any(|o| o.0 == t) {
+                out.push((t, when.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)));
             }
         }
     }
@@ -421,7 +422,7 @@ pub(super) mod tests {
     fn recent_is_files() {
         let r = on_shell(|| recent_files(20), Duration::from_secs(10)).expect("answered");
         eprintln!("recent: {} files", r.len());
-        for p in r {
+        for (p, _) in r {
             assert!(std::path::Path::new(&p).is_file(), "{p}");
         }
     }

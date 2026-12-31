@@ -3,7 +3,7 @@
 //! loud it counts as them (their voice leaking from the speakers into your mic).
 //!
 //! After 5 minutes, if you've talked more than 65% the island nudges you to ask a question (at
-//! most every 10 min). When the call ends: "Call 34 min · You 58% · Them 42%".
+//! most every 10 min).
 //! Driven by `corners` (it knows which app holds the mic); levels are sampled on their own thread.
 
 use std::rc::Rc;
@@ -34,7 +34,6 @@ const THEM_LEVEL: f32 = 0.02;
 const NUDGE_AFTER: Duration = Duration::from_secs(5 * 60);
 const NUDGE_SHARE: f64 = 0.65;
 const NUDGE_EVERY: Duration = Duration::from_secs(10 * 60);
-const SUMMARY_AFTER: Duration = Duration::from_secs(3 * 60);
 const GRACE: Duration = Duration::from_secs(20);
 const AMBER: windows::UI::Color = rgba(255, 176, 92, 255);
 
@@ -82,11 +81,6 @@ fn my_share(me: u64, them: u64) -> Option<f64> {
 
 fn pct(x: f64) -> u32 {
     (x * 100.0).round() as u32
-}
-
-fn summary(call: Duration, me: u64, them: u64) -> Option<String> {
-    let s = my_share(me, them)?;
-    Some(format!("Call {} min \u{00B7} You {}% \u{00B7} Them {}%", (call.as_secs() + 30) / 60, pct(s), 100 - pct(s)))
 }
 
 // ───────────────────────────── level sampler thread ─────────────────────────────
@@ -168,7 +162,7 @@ impl TalkTime {
     pub fn tick(&mut self, call: Option<&str>) {
         let now = Instant::now();
         if !settings().talk_meter {
-            self.finish(false);
+            self.finish();
             return;
         }
         if let Some(fam) = call {
@@ -189,25 +183,14 @@ impl TalkTime {
                 }
             }
         } else if self.last_on.is_none_or(|t| now - t > GRACE) {
-            self.finish(true);
+            self.finish();
         }
     }
 
-    /// The call is over: stop sampling and (if it was a real call) show how the talking split.
-    pub fn finish(&mut self, report: bool) {
-        let Some((stop, counts)) = self.worker.take() else { return };
+    /// The call is over: stop sampling.
+    pub fn finish(&mut self) {
+        let Some((stop, _)) = self.worker.take() else { return };
         stop.store(true, Ordering::Relaxed);
-        let (me, them) = counts.get();
-        let length = match (self.since, self.last_on) {
-            (Some(a), Some(b)) => b - a,
-            _ => Duration::ZERO,
-        };
-        crate::dlog(&format!("talk-time: call over, {}s, me {me} ms, them {them} ms", length.as_secs()));
-        if report && length >= SUMMARY_AFTER {
-            if let Some(line) = summary(length, me, them) {
-                pill(&line, 15.0, 50);
-            }
-        }
         *self = TalkTime::default();
     }
 }
@@ -237,10 +220,8 @@ mod tests {
     }
 
     #[test]
-    fn shares_and_summary() {
+    fn shares() {
         assert_eq!(my_share(30_000, 20_000), None); // under a minute of talk: no verdict yet
         assert_eq!(my_share(42_000, 18_000), Some(0.7));
-        assert_eq!(summary(Duration::from_secs(34 * 60 + 10), 58_000, 42_000).as_deref(), Some("Call 34 min \u{00B7} You 58% \u{00B7} Them 42%"));
-        assert_eq!(summary(Duration::from_secs(600), 1_000, 1_000), None);
     }
 }

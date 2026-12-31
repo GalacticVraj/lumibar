@@ -15,7 +15,7 @@ use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Controls::MARGINS;
 use windows::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
-use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, ReleaseCapture, VK_ESCAPE};
 use windows::Win32::UI::Shell::PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow, PROPERTYKEY};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -30,9 +30,12 @@ pub const TIMER_OPEN: usize = 0xF11E;
 pub const TIMER_RELEASE: usize = 0xF11F;
 /// Long enough that opening folders on and off is instant (the page is kept, suspended), short
 /// enough that an idle LumiBar gives the memory back.
-const RELEASE_MS: u32 = webview::IDLE_RELEASE_MS;
+/// Three times as long as other pages: it's opened again and again, and starting it takes a second.
+const RELEASE_MS: u32 = 3 * webview::IDLE_RELEASE_MS;
 /// Show the window anyway if the page hasn't said it painted the new place by then.
 pub const TIMER_PAINT: usize = 0xF122;
+/// While files are dragged from the window: has the pointer left it?
+pub const TIMER_DRAG: usize = 0xF123;
 /// The page must say "ready" this long after an open, or Explorer opens instead.
 pub const TIMER_DEADLINE: usize = 0xF120;
 const CLASS: PCWSTR = w!("LumiFilesWindow");
@@ -489,6 +492,86 @@ fn windows_ui(f: impl FnOnce() -> Option<String> + 'static) {
     });
 }
 
+/// A drag out of the window: once the pointer has been outside for a moment the window steps
+/// aside, so what's behind it can take the files. Once per exit: brought back with the drag still
+/// going (hovering its dock icon), it stays until the pointer has been in it again.
+#[derive(Clone, Copy)]
+struct Aside {
+    armed: bool,
+    out: u32,
+}
+
+impl Aside {
+    /// Ticks (40 ms each) outside before it goes: crossing a corner doesn't count.
+    const WAIT: u32 = 3;
+    const NEW: Aside = Aside { armed: true, out: 0 };
+    /// True = minimize now.
+    fn step(&mut self, inside: bool) -> bool {
+        if inside {
+            *self = Aside::NEW;
+            return false;
+        }
+        self.out += 1;
+        let go = self.armed && self.out >= Self::WAIT;
+        self.armed &= !go;
+        go
+    }
+}
+
+/// Is the pointer in the window? A maximized one has no outside: there, the screen's edge is.
+fn drag_inside(p: (i32, i32), win: RECT, screen: Option<RECT>) -> bool {
+    let within = |r: RECT| p.0 >= r.left && p.0 < r.right && p.1 >= r.top && p.1 < r.bottom;
+    match screen {
+        Some(s) => within(RECT { left: s.left + 2, top: s.top + 2, right: s.right - 2, bottom: s.bottom - 2 }),
+        None => within(win),
+    }
+}
+
+thread_local!(static ASIDE: Cell<Option<Aside>> = const { Cell::new(None) });
+
+/// Windows' drag of files from the window starts.
+pub(super) fn drag_start() {
+    ASIDE.with(|a| a.set(Some(Aside::NEW)));
+    win::set_timer(TIMER_DRAG, 40);
+}
+
+pub(super) fn drag_tick() {
+    let h = hwnd();
+    let Some(mut a) = ASIDE.with(|a| a.get()) else { return win::kill_timer(TIMER_DRAG) };
+    unsafe {
+        let mut r = RECT::default();
+        if IsIconic(h).as_bool() || GetWindowRect(h, &mut r).is_err() {
+            return;
+        }
+        let p = win::cursor_pos();
+        let screen = IsZoomed(h).as_bool().then(|| {
+            let m = win::monitor_at(p.0, p.1).rect;
+            RECT { left: m.x as i32, top: m.y as i32, right: (m.x + m.w) as i32, bottom: (m.y + m.h) as i32 }
+        });
+        let go = a.step(drag_inside(p, r, screen));
+        ASIDE.with(|c| c.set(Some(a)));
+        if go {
+            crate::dlog("files: a drag left the window: minimized");
+            // Without activating another window: Esc still reaches the drag.
+            let _ = ShowWindow(h, SW_SHOWMINNOACTIVE);
+        }
+    }
+}
+
+/// The drag ended. Called off with Esc, the window comes back; after a drop it stays out of the way.
+pub(super) fn drag_done() {
+    win::kill_timer(TIMER_DRAG);
+    let went = ASIDE.with(|a| a.take()).is_some_and(|a| !a.armed);
+    let h = hwnd();
+    unsafe {
+        if went && IsIconic(h).as_bool() && GetAsyncKeyState(VK_ESCAPE.0 as i32) < 0 {
+            let _ = ShowWindow(h, SW_RESTORE);
+            win::force_foreground(h);
+        }
+    }
+    post(r#"{"cmd":"dragend"}"#);
+}
+
 fn on_message(s: &str, files: Vec<String>) {
     let v: serde_json::Value = serde_json::from_str(s).unwrap_or_default();
     let h = hwnd();
@@ -506,6 +589,17 @@ fn on_message(s: &str, files: Vec<String>) {
             let (paths, ext) = (strs(&v["paths"]), v["extended"].as_bool().unwrap_or(false));
             windows_ui(move || super::ops::shell_menu(&paths, ext));
         }
+        // One of Windows' own commands (Print, Run as administrator, …), without its menu.
+        "run" => {
+            let (paths, verb) = (strs(&v["paths"]), v["verb"].as_str().unwrap_or_default().to_string());
+            windows_ui(move || {
+                let ok = super::ops::run_verb(&paths, &verb);
+                if verb.contains("pin") {
+                    super::api::forget_pins();
+                }
+                Some(format!("{}:{verb}", if ok { "did" } else { "failed" }))
+            });
+        }
         "props" => super::ops::properties(&strs(&v["paths"])),
         // What's selected, for Orbit's Alt+Q and any other app that asks.
         "sel" => super::selection::publish(&strs(&v["paths"])),
@@ -515,6 +609,7 @@ fn on_message(s: &str, files: Vec<String>) {
                 windows_ui(move || super::ops::bg_menu(&p));
             }
         }
+        "orbit" => crate::plugins::companions::ring(&strs(&v["paths"])),
         "openwith" => {
             if let Some(p) = v["path"].as_str() {
                 let p = p.to_string();
@@ -870,6 +965,18 @@ mod tests {
         println!("MEASURE 2,000-image folder, first items: {imgs_ms} ms");
         println!("MEASURE warm re-open of the 10,000-file folder: {warm_ms} ms");
         println!("MEASURE memory MB, LumiBar / WebView2: before {lb0} / {wv0}; 2,000 images open {lb1} / {wv1}; closed (suspended) {lb2} / {wv2}; released {lb3} / {wv3}");
+    }
+
+    #[test]
+    fn a_drag_out_minimizes_once_per_exit() {
+        let mut a = Aside::NEW;
+        let run = |a: &mut Aside, v: &[bool]| v.iter().map(|&i| a.step(i)).collect::<Vec<_>>();
+        assert_eq!(run(&mut a, &[true, false, false, true]), [false; 4], "brushing the edge is nothing");
+        assert_eq!(run(&mut a, &[false, false, false, false, false]), [false, false, true, false, false], "out for a moment: once");
+        assert_eq!(run(&mut a, &[true, false, false, false]), [false, false, false, true], "back in, then out again");
+        let (w, s) = (RECT { left: 100, top: 100, right: 500, bottom: 400 }, RECT { left: 0, top: 0, right: 1000, bottom: 800 });
+        assert!(drag_inside((100, 399), w, None) && !drag_inside((500, 200), w, None) && !drag_inside((200, 99), w, None));
+        assert!(drag_inside((600, 600), w, Some(s)) && !drag_inside((999, 300), w, Some(s)) && !drag_inside((300, 799), w, Some(s)), "maximized: the screen's edge");
     }
 
     #[test]

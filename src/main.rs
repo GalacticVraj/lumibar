@@ -169,6 +169,7 @@ fn watch() {
         crashes.push(std::time::Instant::now());
         if crashes.len() >= 5 {
             system::clean_up_after_crash();
+            unsafe { MessageBoxW(None, w!("LumiBar keeps stopping, so it isn't running now. Open it from the Start menu to try again."), w!("LumiBar"), MB_ICONERROR) };
             return; // something is persistently wrong: don't loop forever
         }
         std::thread::sleep(std::time::Duration::from_secs(2));
@@ -311,6 +312,10 @@ fn main() {
             system::restore_all();
             let _ = std::fs::create_dir_all(log_path().parent().unwrap());
             let _ = std::fs::write(log_path(), format!("startup failed: {e:?}"));
+            // Under the supervisor (at sign-in, before the graphics are up): it tries again.
+            if std::env::var_os("LUMIBAR_WATCHED").is_some() {
+                std::process::exit(1);
+            }
             MessageBoxW(None, &windows::core::HSTRING::from(format!("LumiBar could not start:\n{e}")), w!("LumiBar"), MB_ICONERROR);
         }
     }

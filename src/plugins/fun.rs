@@ -19,6 +19,8 @@
 //! Everything draws on LumiBar's own windows: real windows and real desktop icons are never
 //! moved (the icon list is only hidden while its stand-ins are on screen).
 
+mod tour;
+
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
@@ -54,13 +56,15 @@ const TIMER_CRASH: usize = 0xFA08;
 const TIMER_DAY: usize = 0xFA09;
 const TIMER_INTRO: usize = 0xFA0A;
 const TIMER_INTRO_END: usize = 0xFA0B;
+/// Start the tour (app.rs, search, Set up).
+pub const TIMER_TOUR_START: usize = 0xFA0D;
 /// `TIMER_DEMO + i` plays `DEMOS[i]` (LumiBar --fun <name>).
 pub const TIMER_DEMO: usize = 0xFA10;
 
 /// The input hook matches magic words only while this is on.
 pub static MAGIC: AtomicBool = AtomicBool::new(true);
 pub const MAGIC_WORDS: [&str; 9] = ["party", "snow", "melt", "rain", "matrix", "blackhole", "gravity", "lumitrap", "lumicrash"];
-pub const DEMOS: [&str; 17] = ["wake", "yawn", "knock", "shatter", "avalanche", "party", "snow", "melt", "rain", "matrix", "blackhole", "gravity", "lumitrap", "lumicrash", "birthday", "exam", "startup"];
+pub const DEMOS: [&str; 18] = ["wake", "yawn", "knock", "shatter", "avalanche", "party", "snow", "melt", "rain", "matrix", "blackhole", "gravity", "lumitrap", "lumicrash", "birthday", "exam", "startup", "tour"];
 
 /// The magic word the typed text now ends with (a whole word), if any.
 pub fn magic_word(t: &crate::plugins::snippets::Typed) -> Option<usize> {
@@ -869,6 +873,37 @@ mod outline {
         }
     }
 
+    fn path(points: impl FnOnce(&ID2D1GeometrySink)) -> Option<windows::UI::Composition::CompositionPath> {
+        unsafe {
+            let g = FACTORY.with(|f| f.clone())?.CreatePathGeometry().ok()?;
+            let sink = g.Open().ok()?;
+            points(&sink);
+            sink.Close().ok()?;
+            let src: windows::Graphics::IGeometrySource2D = Source(g.cast().ok()?).into();
+            windows::UI::Composition::CompositionPath::Create(&src).ok()
+        }
+    }
+    fn pt(p: (f64, f64)) -> D2D_POINT_2F {
+        D2D_POINT_2F { x: p.0 as f32, y: p.1 as f32 }
+    }
+
+    /// An open curve from `a` to `b`, pulled towards `by`.
+    pub fn curve(a: (f64, f64), by: (f64, f64), b: (f64, f64)) -> Option<windows::UI::Composition::CompositionPath> {
+        path(|k| unsafe {
+            k.BeginFigure(pt(a), D2D1_FIGURE_BEGIN_HOLLOW);
+            k.AddQuadraticBezier(&D2D1_QUADRATIC_BEZIER_SEGMENT { point1: pt(by), point2: pt(b) });
+            k.EndFigure(D2D1_FIGURE_END_OPEN);
+        })
+    }
+
+    pub fn line(p: &[(f64, f64)]) -> Option<windows::UI::Composition::CompositionPath> {
+        path(|k| unsafe {
+            k.BeginFigure(pt(p[0]), D2D1_FIGURE_BEGIN_HOLLOW);
+            p[1..].iter().for_each(|q| k.AddLine(pt(*q)));
+            k.EndFigure(D2D1_FIGURE_END_OPEN);
+        })
+    }
+
     /// The text's outlines at `px` (layout px, origin at the layout's top-left) and their bounds.
     pub fn text(text: &str, family: &str, px: f32, weight: i32) -> Option<(windows::UI::Composition::CompositionPath, D2D_RECT_F)> {
         unsafe {
@@ -982,7 +1017,10 @@ fn anim_obj(o: &windows::UI::Composition::CompositionObject, prop: &str, keys: &
 fn write_name(root: &ContainerVisual, path: &windows::UI::Composition::CompositionPath, b: &windows::Win32::Graphics::Direct2D::Common::D2D_RECT_F, k: f64, at: (f64, f64), col: Color, start: f64, secs: f64) -> Option<()> {
     use windows::UI::Composition::{CompositionStrokeCap, CompositionStrokeLineJoin};
     let c = comp();
-    let off = v2((at.0 - b.left as f64 * k) as f32, (at.1 - b.top as f64 * k) as f32);
+    // Its own small area, not the whole screen: this is redrawn every frame while it's written.
+    let pad = sd(8.0);
+    let off = v2((pad - b.left as f64 * k) as f32, (pad - b.top as f64 * k) as f32);
+    let size = v2(((b.right - b.left) as f64 * k + 2.0 * pad) as f32, ((b.bottom - b.top) as f64 * k + 2.0 * pad) as f32);
     let shape = |g: &windows::UI::Composition::CompositionPathGeometry| -> Option<windows::UI::Composition::CompositionSpriteShape> {
         let sh = c.CreateSpriteShapeWithGeometry(g).ok()?;
         let _ = sh.SetOffset(off);
@@ -991,7 +1029,8 @@ fn write_name(root: &ContainerVisual, path: &windows::UI::Composition::Compositi
     };
     let layer = |sh: &windows::UI::Composition::CompositionSpriteShape| -> Option<windows::UI::Composition::ShapeVisual> {
         let v = c.CreateShapeVisual().ok()?;
-        let _ = v.SetSize(v2(100_000.0, 100_000.0));
+        let _ = v.SetSize(size);
+        let _ = v.SetOffset(v3((at.0 - pad) as f32, (at.1 - pad) as f32));
         v.Shapes().ok()?.Append(sh).ok()?;
         add(root, &v);
         Some(v)
@@ -1065,7 +1104,7 @@ fn blurred_screen(r: Rect, sigma: f32) -> Option<(Surface, bool)> {
 
 /// The desktop wallpaper, cropped to fill `r` at half resolution and blurred: what the greeting
 /// stands on. Ready in advance (it's made when the PC locks), so unlocking shows it at once.
-fn blurred_wallpaper(r: Rect, sigma: f32) -> Option<(Surface, bool)> {
+pub(super) fn blurred_wallpaper(r: Rect, sigma: f32) -> Option<(Surface, bool)> {
     use windows::Win32::Graphics::Imaging::*;
     let mut buf = [0u16; 520];
     unsafe {
@@ -1917,9 +1956,48 @@ struct Fun {
     wake_unlock: bool,
     /// The greeting's blurred backdrop, made while the PC is locked.
     ready: Option<(Surface, bool)>,
+    tour: Option<tour::Tour>,
 }
 
 impl Fun {
+    /// Not over a call or something full screen: it tries again in a minute.
+    fn start_tour(&mut self, asked: bool) {
+        if self.tour.is_some() {
+            return;
+        }
+        let front = unsafe { GetForegroundWindow() };
+        if !asked && (self.locked || crate::dock::mic_live() || crate::shell::is_fullscreen(front)) {
+            win::set_timer(TIMER_TOUR_START, 60_000);
+            return;
+        }
+        crate::dlog("fun: tour");
+        crate::dock::showcase(true);
+        self.tour = tour::Tour::new(win::virtual_screen(), win::primary_monitor().rect, crate::dock::spots());
+        match &self.tour {
+            Some(t) => t.show(),
+            None => crate::dock::showcase(false),
+        }
+        win::set_timer(tour::TIMER_TOUR, 50);
+        motion::request_frame();
+    }
+
+    fn after_tour(&mut self, a: tour::After) {
+        match a {
+            tour::After::Stay => {}
+            tour::After::Party => self.play(Fx::Party),
+            tour::After::Done { set_up } => {
+                win::kill_timer(tour::TIMER_TOUR);
+                if let Some(t) = self.tour.take() {
+                    t.close();
+                }
+                crate::dock::showcase(false);
+                if set_up {
+                    crate::event::post(Event::Timer(super::settings_ui::TIMER_SETUP));
+                }
+            }
+        }
+    }
+
     fn layer(slot: &mut Option<Layer>, click_through: bool) -> Option<&mut Layer> {
         if slot.is_none() {
             *slot = Layer::new(click_through).ok();
@@ -2209,7 +2287,21 @@ impl Plugin for Fun {
     }
 
     fn event(&mut self, ev: &Event) {
+        if let Some(t) = &mut self.tour {
+            let a = match ev {
+                Event::Timer(tour::TIMER_TOUR) => t.beat(),
+                Event::Mouse { win: id, ev } if *id == t.id() => t.mouse(*ev),
+                Event::Key { win: id, vk, down: true } if *id == t.id() => t.key(*vk),
+                Event::Display => tour::After::Done { set_up: false },
+                _ => tour::After::Stay,
+            };
+            self.after_tour(a);
+        }
         match ev {
+            Event::Timer(TIMER_TOUR_START) => {
+                win::kill_timer(TIMER_TOUR_START);
+                self.start_tour(false);
+            }
             Event::Timer(TIMER_LOCK) => {
                 crate::dlog("fun: session locked");
                 self.locked = true;
@@ -2275,6 +2367,7 @@ impl Plugin for Fun {
                     self.locked = false;
                     self.wake();
                 }
+                k if DEMOS[k] == "tour" => self.start_tour(true),
                 k => {
                     if let Some(fx) = fx_of(DEMOS[k]) {
                         self.play(fx);
@@ -2327,10 +2420,11 @@ impl Plugin for Fun {
         if let Some((mode, icons, px)) = PENDING.with(|p| p.borrow_mut().take()) {
             self.icons_ready(mode, icons, px);
         }
-        let Some(d) = &mut self.desk else { return false };
+        let gliding = self.tour.as_mut().is_some_and(|t| t.tick(dt));
+        let Some(d) = &mut self.desk else { return gliding };
         if !d.step(dt) {
             self.desk_done();
-            return false;
+            return gliding;
         }
         if d.region_at.elapsed().as_secs_f64() > 0.05 {
             d.region_at = Instant::now();
@@ -2338,7 +2432,7 @@ impl Plugin for Fun {
                 win::set_region(l.hwnd, Some(&d.region()));
             }
         }
-        d.moving()
+        d.moving() || gliding
     }
 
     fn shutdown(&mut self) {
@@ -2349,7 +2443,7 @@ impl Plugin for Fun {
 }
 
 pub fn create() -> Box<dyn Plugin> {
-    Box::new(Fun { fx: None, keep: Vec::new(), desk_layer: None, desk: None, loading: false, locked: false, locked_at: None, off_at: None, last_wake: None, last_pick: None, trap: None, crash: None, intro_layer: None, intro_keep: Vec::new(), wake_unlock: false, ready: None })
+    Box::new(Fun { fx: None, keep: Vec::new(), desk_layer: None, desk: None, loading: false, locked: false, locked_at: None, off_at: None, last_wake: None, last_pick: None, trap: None, crash: None, intro_layer: None, intro_keep: Vec::new(), wake_unlock: false, ready: None, tour: None })
 }
 
 #[cfg(test)]
@@ -2371,7 +2465,7 @@ mod tests {
         assert_eq!(super::magic_word(&typed("let it SNOW")), Some(1));
         assert_eq!(super::magic_word(&typed("snowboard")), None);
         // Every name plays something ("wake" picks one at random).
-        assert!(super::DEMOS[1..].iter().all(|d| super::fx_of(d).is_some()));
+        assert!(super::DEMOS[1..].iter().all(|d| *d == "tour" || super::fx_of(d).is_some()));
     }
 
     #[test]

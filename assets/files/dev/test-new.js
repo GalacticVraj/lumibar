@@ -38,7 +38,12 @@ async page => {
   ok((await tabs()).length === 2 && await loc() === J('Videos'), 'opening a folder from Windows adds a tab');
   await page.evaluate(() => window.__lumi.onHost({ cmd: 'hidden' })); await page.waitForTimeout(100);
   await page.evaluate(p => window.__lumi.onHost({ cmd: 'open', path: p }), J('Desktop')); await page.waitForTimeout(250);
-  ok((await tabs()).length === 1 && await loc() === J('Desktop'), 'after closing the window it starts fresh in one tab');
+  ok((await tabs()).length === 3 && await loc() === J('Desktop'), 'closing the window keeps the tabs');
+  await page.evaluate(() => window.__lumi.onHost({ cmd: 'hidden' })); await page.evaluate(() => window.__lumi.onHost({ cmd: 'open', path: 'pc' })); await page.waitForTimeout(150);
+  ok((await tabs()).length === 3 && await loc() === J('Desktop'), 'and just opening it again changes none');
+  await page.evaluate(p => window.__lumi.restoreTabs(p, { l: ['home', p], i: 0 }), J('Music'));
+  ok((await tabs()).length === 2 && await loc() === J('Music'), 'they come back after a restart, on the one asked for');
+  await page.keyboard.press('Control+w'); await page.waitForTimeout(100);
 
   // Ctrl+K: go anywhere
   await page.keyboard.press('Control+k'); await page.waitForTimeout(150);

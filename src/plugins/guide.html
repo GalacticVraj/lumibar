@@ -82,6 +82,7 @@ var S = {
   care: "Laptop care & wellbeing", tune: "Windows tune-up", phone: "Phone & presenting", fun: "Fun", system: "System & LumiBar", files: "Where your things are saved"
 };
 var D = [
+ ["setup","s:tour","0. Take the tour","The best parts on your own screen, in a minute and a half: the dock, the island, search, files, calls, your phone and your look. Arrow keys go back and forth, Space pauses, Esc leaves.","Set up › Take the tour",""],
  ["setup","s:my name Priya","1. Tell LumiBar your name","Press Win+Space, type my name and your name, press Enter. It is used in the greeting and on your birthday. Also “my birthday 21 july” and “my greeting Namaste”. “my name none” clears it.","",""],
  ["setup","a:Calendar","2. Show your calendar","In Google Calendar on the web: Settings → your calendar → Integrate calendar → copy “Secret address in iCal format”. LumiBar offers to add it when you copy it, or use LumiBar settings › Calendar & calls › Paste link. Outlook and iCloud .ics links work too. Keep the link private: anyone who has it can read your calendar.","",""],
  ["setup","a:Google Meet","3. Create meetings by typing (optional)","Lets “meeting today 5pm with Raj” create the event and its Meet link. It needs your own free Google key, about 5 minutes, once:\n1. Open console.cloud.google.com and create a project.\n2. APIs & Services → Library → Google Calendar API → Enable.\n3. Google Auth Platform (OAuth consent screen) → External → fill in the app name and your email.\n4. Audience → Publish app. If it stays in “Testing”, Google signs you out every 7 days.\n5. Clients → Create client → type Desktop app → Create → Download JSON. Leave the file in Downloads.\n6. Press Win+Space, type meeting tomorrow 5pm test, press Enter and sign in. Google warns that the app is not verified: it is your own, so choose Advanced → Go to it.\nAfter that you can delete the downloaded file. The key is in Windows Credential Manager.","",""],
@@ -91,7 +92,7 @@ var D = [
  ["setup","a:Touchpad","7. Three-finger swipes","Windows Settings → Bluetooth & devices → Touchpad → Three-finger gestures → Nothing, so Windows and LumiBar don't both react.","",""],
  ["setup","a:Claude Code","8. Claude Code status (optional)","Shows progress and when Claude needs you. Add the hooks from docs/SETUP.md in LumiBar's GitHub repository to your Claude settings.json.","",""],
  ["setup","s:customize","9. Make it yours","LumiBar settings › Customize has your name, birthday, greeting and logins, and turns whole features (modules) on or off. Tab, Space and the arrow keys work on every settings page. Type customize in Win+Space to edit your lists: news sources, study words, distracting sites and the lines on the screen-share wallpaper. Save the file and it applies.","",""],
- ["setup","a:Prefer Windows' own","10. Turn off what you don't want","LumiBar settings › Dock › Hide Windows taskbar, › Productivity › Replace File Explorer, › Multitasking › Replace Alt+Tab. Quit LumiBar (right-click the empty part of the dock) and Windows is as it was.","",""],
+ ["setup","a:Prefer Windows' own","10. Turn off what you don't want","LumiBar settings › Appearance & dock › Advanced › Hide Windows taskbar, › Productivity › Replace File Explorer, › Multitasking › Replace Alt+Tab. Quit LumiBar (right-click the empty part of the dock) and Windows is as it was.","",""],
 
  ["calls","k:Right Alt|Right Alt","Private notes / teleprompter","Double-tap Right Alt. A card near the camera that only you see: hidden from screen share and recordings. Buttons: play/pause auto-scroll, speed 0.5×–3×, text size, Paste (clipboard becomes your notes), Edit (type right on the card; Esc to finish). Also Win+Shift+N.","",""],
  ["calls","k:Shift|Shift","Mute / unmute the mic from anywhere","Double-tap Shift. Also Win+Shift+K, or click the “Mic on” pill in the island.","",""],
@@ -101,7 +102,7 @@ var D = [
  ["calls","s:topic Product demo for Acme","Set the share-wallpaper topic","What clients see on your wallpaper when you share. Or click the “Presenting?” pill when a call starts.","",""],
  ["calls","s:meeting keys","Meeting keys card","A private card listing these call shortcuts. It also appears by itself for 12 seconds when a call starts.","","auto"],
  ["calls","a:Sharing your screen","Screen-share safe mode","Notifications held, desktop icons hidden, and a wallpaper made for the meeting: marble (client/startup), contour map (MBA/class), network (IEEE/tech), with your topic, name and date. Everything comes back when sharing stops.","Calendar › Advanced › Screen-share safe mode","auto"],
- ["calls","a:During a call","Talk-time meter","After 5 minutes, a nudge if you've talked over 65%. When the call ends: “Call 34 min · You 58% · Them 42%”.","Calendar › Advanced › Talk-time meter","auto"],
+ ["calls","a:During a call","Talk-time meter","After 5 minutes, a nudge if you've talked over 65%.","Calendar › Advanced › Talk-time meter","auto"],
  ["calls","a:Opening Meet","Battery check before calls","Under 30% and not charging: “plug in before the call”.","Calendar › Advanced › Battery check before calls","auto"],
  ["calls","a:Mic in use","Mic on pill & privacy dot","The island shows which app uses the mic; click to mute. In fullscreen, a red dot in the corner reminds you the mic is live.","Calendar › Advanced › Meeting mode","auto"],
  ["calls","a:You talk","Music lowers while you talk","Other apps' sound fades while your mic is live, then comes back.","Calendar › Calls › Lower music while mic is on / Music during calls","auto"],
@@ -129,15 +130,20 @@ var D = [
  ["windows","k:Win+Tab","Task View","Every window at a glance.","Multitasking › Replace Task View",""],
  ["windows","k:Win+1 … 9","Open the n-th dock app","","",""],
  ["windows","k:Win+Alt+← → ↑ ↓","Snap the active window","Left half, right half, maximize, centre. Or Shift-drag a window.","",""],
+ ["windows","k:Alt+Q","Orbit: act on files","Select files in Lumi Files or File Explorer and press Alt + Q: a ring of actions opens at the pointer. Compress, convert, resize, merge, split, zip or rename. Also in Lumi Files' right-click menu.","",""],
+ ["windows","a:Double-click a ZIP","Opens like a folder","In Lumi Files, look inside, open, copy or drag files out. To keep changes, copy the files out first.","",""],
+ ["windows","k:Space","Preview a file","In Lumi Files, Space shows PDF, Word, Excel, PowerPoint, ZIP, CSV, notebooks, pictures, video and any text file. Arrow keys go to the next one.","",""],
+ ["focus","a:Obsidot","A clock on your desktop","LumiBar settings, Obsidot: a dot-matrix clock with a focus timer, notes and a pet. Focus sessions are shared with LumiBar.","",""],
+ ["windows","a:Drag files out","Drop them behind Lumi Files","Drag files out of the Lumi Files window and it minimizes, so you can drop them on the desktop or another app. If it is maximized, drag to the edge of the screen. Esc brings it back.","",""],
  ["windows","k:Space","Peek","Hold Space over a dock preview to see that window; let go to put it back.","",""],
  ["windows","a:Three-finger swipe","Touchpad gestures","Swipe to switch apps (when Windows' own three-finger swipes are off).","Multitasking › Three-finger gestures","auto"],
  ["windows","a:Screen corners","Hot corners","Rest the pointer in a corner: top-left Task View, top-right desktop, bottom-left Focus. Off during fullscreen.","Multitasking › Hot corners / Corner actions / Corner wait",""],
  ["windows","a:Opening and closing","Window animations","Closing turns windows to dust; opening zooms them out of the dock.","Multitasking › Window animations","auto"],
- ["windows","a:Always","The dock","Replaces the Windows taskbar; magnifies under the pointer.","Dock › Hide Windows taskbar / Reserve screen space / Icon size / Magnification / Spacing",""],
+ ["windows","a:Always","The dock","Replaces the Windows taskbar; magnifies under the pointer.","Appearance & dock › Hide Windows taskbar / Reserve screen space / Icon size / Magnification / Spacing",""],
 
  ["focus","s:focus 25 · 35 · 50","Focus session","Notifications held until it ends.","",""],
- ["focus","a:Study tab open 2 min","Focus offer","The island offers a Focus session.","Productivity › Focus › Offer Focus when studying","auto"],
- ["focus","a:Claude Code working","Claude Code status","The island shows progress, and chimes (and pauses media) when Claude needs you.","Productivity › Claude Code",""],
+ ["focus","a:Study tab open 2 min","Focus offer","The island offers a Focus session.","Productivity › Advanced › Offer Focus when studying","auto"],
+ ["focus","a:Claude Code working","Claude Code status","The island shows progress, and chimes (and pauses media) when Claude needs you.","Productivity › Advanced › Claude Code",""],
 
  ["calendar","a:Before events","Meeting reminders with Join","A heads-up before events (5/10/15 min), with Join for Meet/Zoom/Teams links.","Calendar › Alerts › Meeting reminders / Remind me","auto"],
  ["calendar","a:Calendar link","Connected calendars","Your Google calendar's secret iCal link feeds the reminders and the calendar card.","Calendar › Calendars",""],
@@ -169,7 +175,7 @@ var D = [
  ["fun","a:Sign-in","Greeting & wake-up moments","A glass card with your name, the date and a quote at sign-in.","Fun › Startup and wake-up","auto"],
  ["fun","a:Special days","Birthday & exam days","Balloons on your birthday, good luck on exam days in your calendar.","Fun › Special days","auto"],
 
- ["system","a:Look","Theme, accent, glass","Presets, accent color, blur, transparency, corners, shadows, animation speed.","Appearance",""],
+ ["system","a:Look","Theme, accent, glass, dock","Ten themes, any accent color, dock roundness, distance from the edge and open-app marks, blur, transparency, tints, shadows, animation speed.","Appearance",""],
  ["system","a:Campus Wi-Fi","Wi-Fi sign-in","Signs in to a saved campus Wi-Fi by itself; the browser opens only if that fails.","System › General › Wi-Fi sign-in","auto"],
  ["system","a:Joining Wi-Fi","Wi-Fi places","A remembered Wi-Fi puts back its power mode, volume and Quiet.","System › Wi-Fi places","auto"],
  ["system","a:Right-click Wi-Fi","This Wi-Fi's settings","Its power mode, put back each time you join, and whether it signs in by itself.","",""],

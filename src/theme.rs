@@ -10,7 +10,7 @@ use windows::UI::Color;
 
 use crate::gfx::{mix, rgba, with_alpha};
 
-pub const PRESETS: [&str; 5] = ["Vision Glass", "Apple Frost", "Fluent Pro", "Pure Dark", "Pure Light"];
+pub const PRESETS: [&str; 10] = ["Vision Glass", "Apple Frost", "Fluent Pro", "Pure Dark", "Pure Light", "Midnight", "Plum", "Forest", "Rose", "Sand"];
 
 /// A saved set of apps and where their windows were.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
@@ -53,7 +53,7 @@ pub struct Settings {
     pub animation_speed: f64,
     /// 0..1 shadow strength.
     pub shadows: f64,
-    /// "#RRGGBB" or "system".
+    /// "#RRGGBB", "system" (Windows' own) or "wallpaper" (its main color).
     pub accent: String,
     /// Gap between dock icons (DIP).
     pub spacing: f64,
@@ -69,6 +69,10 @@ pub struct Settings {
     pub workspaces: Vec<Workspace>,
     pub pinned: Vec<String>,
     pub first_run_done: bool,
+    /// The version Set up last opened for ("1.4").
+    pub seen_version: String,
+    /// Set up's "How do you use this PC?": 0 everything, 1 study, 2 work, 3 calm.
+    pub use_for: u32,
     /// Hot corners on/off, and what each does (TL, TR, BL, BR): "task_view" | "desktop" | "focus" | "none".
     pub hot_corners: bool,
     pub corners: [String; 4],
@@ -161,7 +165,7 @@ pub struct Settings {
     pub places: Vec<Place>,
     /// Once a day after 7 AM: the island walks through three business headlines.
     pub news_brief: bool,
-    /// On a call, nudge when you've talked most of it; after it, how the talking split.
+    /// On a call, nudge when you've talked most of it.
     pub talk_meter: bool,
     /// While a browser shares your screen: hold notifications, plain wallpaper, hide desktop icons.
     pub share_safe: bool,
@@ -171,6 +175,19 @@ pub struct Settings {
     pub files_rect: Option<[i32; 4]>,
     /// Folders, drives, This PC, Win+E and the dock's Explorer icon open Lumi Files.
     pub files_takeover: bool,
+    /// The programs that come with LumiBar (plugins::companions): Orbit's Alt+Q ring, and
+    /// Obsidot, the desktop clock (off until asked for: it puts something on the desktop).
+    pub orbit: bool,
+    pub obsidot: bool,
+    /// The glass leans toward the wallpaper's color, and toward the light of the hour.
+    pub wall_tint: bool,
+    pub hour_tint: bool,
+    /// The dock's corners: 0 = square, 1 = a full capsule.
+    pub dock_round: f64,
+    /// Dip between the dock and the bottom of the screen.
+    pub dock_gap: f64,
+    /// The mark under an open app: "dot", "line" or "none".
+    pub dock_mark: String,
     /// Modules switched off (names from plugins::OPTIONAL); applied at the next start.
     pub modules_off: Vec<String>,
 }
@@ -211,6 +228,8 @@ impl Default for Settings {
             workspaces: Vec::new(),
             pinned: Vec::new(),
             first_run_done: false,
+            seen_version: String::new(),
+            use_for: 0,
             hot_corners: true,
             corners: ["task_view".into(), "desktop".into(), "focus".into(), "none".into()],
             drain_guard: true,
@@ -263,6 +282,13 @@ impl Default for Settings {
             call_battery: true,
             files_rect: None,
             files_takeover: true,
+            orbit: true,
+            obsidot: false,
+            wall_tint: true,
+            hour_tint: true,
+            dock_round: 1.0,
+            dock_gap: 10.0,
+            dock_mark: "dot".into(),
         };
         apply_preset(&mut s, PRESETS[0]);
         s
@@ -277,6 +303,11 @@ pub fn apply_preset(s: &mut Settings, name: &str) {
         "Fluent Pro" => (1.0, 0.40, 12.0, 0.55, "system"),
         "Pure Dark" => (0.0, 0.06, 24.0, 0.8, "#E6E6EA"),
         "Pure Light" => (0.0, 0.04, 24.0, 0.35, "#1C1C1E"),
+        "Midnight" => (1.0, 0.42, 26.0, 0.7, "#7C9CFF"),
+        "Plum" => (1.0, 0.42, 26.0, 0.65, "#E08CFF"),
+        "Forest" => (1.0, 0.42, 22.0, 0.65, "#5FD6A0"),
+        "Rose" => (1.0, 0.45, 26.0, 0.4, "#E0457B"),
+        "Sand" => (1.0, 0.45, 20.0, 0.4, "#B9731F"),
         _ => (1.0, 0.55, 26.0, 0.65, "#8AB4FF"),
     };
     s.blur = blur;
@@ -284,6 +315,13 @@ pub fn apply_preset(s: &mut Settings, name: &str) {
     s.radius = rad;
     s.shadows = sh;
     s.accent = acc.to_string();
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Mark {
+    Dot,
+    Line,
+    Off,
 }
 
 /// Everything a surface needs to paint itself.
@@ -306,6 +344,10 @@ pub struct Palette {
     /// Text drawn on top of the accent color.
     pub on_accent: Color,
     pub shadow: f64,
+    /// The dock: its corners (0..1), its distance from the edge (dip), its open-app mark.
+    pub round: f64,
+    pub gap: f64,
+    pub mark: Mark,
     pub backdrop: bool,
     /// How strongly the blurred backdrop shows (0 = crisp see-through, 1 = fully frosted).
     pub blur: f64,
@@ -482,6 +524,32 @@ pub fn parse_hex(s: &str) -> Option<Color> {
     Some(rgba((v >> 16) as u8, (v >> 8) as u8, v as u8, 255))
 }
 
+/// The color an `accent` setting stands for.
+pub fn accent_color(a: &str) -> Color {
+    match (a, wallpaper_color()) {
+        ("wallpaper", Some(w)) => crate::gfx::vivid(w),
+        ("system" | "wallpaper", _) => system_accent(),
+        _ => parse_hex(a).unwrap_or(rgba(0x8A, 0xB4, 0xFF, 255)),
+    }
+}
+
+pub fn hue_of(c: Color) -> f64 {
+    let (r, g, b) = (c.R as f64, c.G as f64, c.B as f64);
+    let (hi, lo) = (r.max(g).max(b), r.min(g).min(b));
+    let d = (hi - lo).max(1.0);
+    let h = if hi == r { (g - b) / d } else if hi == g { (b - r) / d + 2.0 } else { (r - g) / d + 4.0 };
+    (h * 60.0).rem_euclid(360.0)
+}
+
+/// A bright, soft color of this hue (0..360), good as an accent.
+pub fn from_hue(h: f64) -> Color {
+    let ch = |n: f64| {
+        let k = (n + h / 60.0).rem_euclid(6.0);
+        ((1.0 - 0.62 * k.min(4.0 - k).clamp(0.0, 1.0)) * 255.0).round() as u8
+    };
+    rgba(ch(5.0), ch(3.0), ch(1.0), 255)
+}
+
 pub fn system_accent() -> Color {
     use windows::UI::ViewManagement::{UIColorType, UISettings};
     UISettings::new().and_then(|u| u.GetColorValue(UIColorType::AccentLight1)).unwrap_or(rgba(0x60, 0xCD, 0xFF, 255))
@@ -492,28 +560,33 @@ fn luminance(c: Color) -> f64 {
 }
 
 fn compute(s: &Settings) -> Palette {
-    let dark = !matches!(s.preset.as_str(), "Apple Frost" | "Pure Light");
+    let dark = !matches!(s.preset.as_str(), "Apple Frost" | "Pure Light" | "Rose" | "Sand");
     let base = match s.preset.as_str() {
         "Apple Frost" => rgba(246, 246, 250, 255),
         "Pure Light" => rgba(252, 252, 253, 255),
         "Pure Dark" => rgba(14, 14, 16, 255),
         "Fluent Pro" => rgba(32, 32, 36, 255),
+        "Midnight" => rgba(14, 20, 48, 255),
+        "Plum" => rgba(46, 22, 56, 255),
+        "Forest" => rgba(14, 38, 32, 255),
+        "Rose" => rgba(255, 234, 241, 255),
+        "Sand" => rgba(252, 243, 226, 255),
         _ => rgba(28, 30, 38, 255),
     };
     // Wallpaper awareness: lean 12% toward the wallpaper hue (glass presets only).
-    let base = match (WALL.with(|w| w.get()), s.blur > 0.0) {
+    let base = match (WALL.with(|w| w.get()), s.wall_tint && s.blur > 0.0) {
         (Some(w), true) => mix(base, w, if dark { 0.12 } else { 0.08 }),
         _ => base,
     };
     // The hour's light on the glass: gold mornings, warm evenings, indigo nights.
     let hour = local_hour();
     HOUR_LIGHT.with(|h| h.set(hour_light(hour).map(|(_, k)| (k * 100.0) as u8).unwrap_or(0) as u32 + 1000 * bucket(hour)));
-    let base = match (hour_light(hour), s.blur > 0.0) {
+    let base = match (hour_light(hour), s.hour_tint && s.blur > 0.0) {
         (Some((c, k)), true) => mix(base, c, if dark { k } else { k * 0.6 }),
         _ => base,
     };
     let opacity = 1.0 - s.transparency.clamp(0.0, 0.95);
-    let accent = if s.accent == "system" { system_accent() } else { parse_hex(&s.accent).unwrap_or(rgba(0x8A, 0xB4, 0xFF, 255)) };
+    let accent = accent_color(&s.accent);
     let on_accent = if luminance(accent) > 0.6 { rgba(10, 10, 12, 255) } else { rgba(255, 255, 255, 255) };
     let (text, subtext, inner, inner_hover, rim_top, rim_bottom) = if dark {
         (
@@ -548,6 +621,13 @@ fn compute(s: &Settings) -> Palette {
         accent,
         on_accent,
         shadow: s.shadows,
+        round: s.dock_round.clamp(0.0, 1.0),
+        gap: s.dock_gap.clamp(0.0, 40.0),
+        mark: match s.dock_mark.as_str() {
+            "line" => Mark::Line,
+            "none" => Mark::Off,
+            _ => Mark::Dot,
+        },
         backdrop: s.blur > 0.0,
         blur: s.blur.clamp(0.0, 1.0),
         dim: if dark { rgba(0, 0, 0, 120) } else { rgba(20, 20, 30, 70) },
@@ -584,6 +664,27 @@ pub fn init() {
 #[cfg(test)]
 mod hour_tests {
     use super::*;
+
+    #[test]
+    fn any_hue_makes_an_accent_and_back() {
+        assert_eq!(from_hue(0.0), rgba(255, 97, 97, 255));
+        for h in [5.0, 60.0, 128.0, 215.0, 300.0, 350.0] {
+            assert!((hue_of(from_hue(h)) - h).abs() < 1.0, "{h}: {}", hue_of(from_hue(h)));
+        }
+    }
+
+    #[test]
+    fn every_look_is_its_own() {
+        for (i, a) in PRESETS.iter().enumerate() {
+            let mut s = Settings::default();
+            apply_preset(&mut s, a);
+            assert!(i == 0 || s != Settings::default());
+            let p = compute(&s);
+            let l = |c: Color| 0.2126 * c.R as f64 + 0.7152 * c.G as f64 + 0.0722 * c.B as f64;
+            assert!((l(p.fill_strong) - l(p.text)).abs() > 120.0, "{a}: text reads on the glass");
+            assert!(parse_hex(&s.accent).is_some() || s.accent == "system");
+        }
+    }
 
     #[test]
     fn the_glass_takes_the_hours_light() {

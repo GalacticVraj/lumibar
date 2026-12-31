@@ -51,6 +51,22 @@ pub fn set_mic_live(on: bool) {
     }
 }
 
+thread_local! {
+    /// The tour is showing the dock: it stays up whatever is in front.
+    static SHOWCASE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Where the dock and the island rest (screen px).
+    static SPOTS: std::cell::Cell<(Rect, Rect)> = const { std::cell::Cell::new((Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }, Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 })) };
+}
+
+pub fn showcase(on: bool) {
+    SHOWCASE.set(on);
+    motion::request_frame();
+}
+
+pub fn spots() -> (Rect, Rect) {
+    SPOTS.get()
+}
+
 /// Is a microphone recording right now (a call)?
 pub fn mic_live() -> bool {
     MIC_LIVE.with(|m| m.get())
@@ -529,7 +545,7 @@ impl Dock {
         self.icon() + self.pad() * 2.0
     }
     fn margin(&self) -> f64 {
-        sd(10.0)
+        sd(palette().gap)
     }
     /// Height reserved at the bottom of the screen (for the work area).
     pub fn reserved_height(&self) -> f64 {
@@ -770,7 +786,7 @@ impl Dock {
             let (w, h) = (g.w * (2.0 - sq).clamp(0.9, 1.1), g.h * sq.clamp(0.85, 1.15));
             self.glass_rect = Rect::new(g.cx() - w / 2.0, g.bottom() - h, w, h);
         }
-        self.glass.set(self.glass_rect, self.glass_rect.h.min(self.glass_rect.w) / 2.0);
+        self.glass.set(self.glass_rect, self.glass_rect.h.min(self.glass_rect.w) / 2.0 * palette().round);
         {
             let r = self.glass_rect;
             self.live_fill.frame(r.x as f32, r.y as f32, r.w as f32, r.h as f32, (r.h / 2.0) as f32);
@@ -837,7 +853,12 @@ impl Dock {
             // Running indicator: dot, a short capsule for the focused app.
             let running = !it.app.windows.is_empty() && !it.removing;
             let focused = it.app.windows.contains(&fg);
-            it.ind_w.set(if !running { 0.0 } else if focused { sd(14.0) } else { sd(4.0) });
+            let (wide, small) = match palette().mark {
+                crate::theme::Mark::Dot => (sd(14.0), sd(4.0)),
+                crate::theme::Mark::Line => (icon * 0.6, icon * 0.32),
+                crate::theme::Mark::Off => (0.0, 0.0),
+            };
+            it.ind_w.set(if !running { 0.0 } else if focused { wide } else { small });
             it.ind_o.set(if running { if focused { 0.95 } else { 0.55 } } else { 0.0 });
             let iw = it.ind_w.value.max(0.0);
             let ih = sd(4.0);
@@ -890,6 +911,8 @@ impl Dock {
         self.island_rect = Rect::new(cx, pill_bottom - pill_h / 2.0 - island_h / 2.0, island_w, island_h);
         self.island.place(self.island_rect);
         self.island.root.opacity(content);
+        let rest = self.rest_pill();
+        SPOTS.set((rest.offset(self.frame.x, self.frame.y), Rect::new(self.island_rect.x, rest.y + self.island_rect.y - self.pill.y, island_w, island_h).offset(self.frame.x, self.frame.y)));
         cx += island_w + gap;
         self.seps[1].frame((cx + sep_w / 2.0 - gap * 0.5) as f32 - 0.5, (pill_bottom - pad - icon / 2.0 - sep_h / 2.0) as f32, 1.0f32.max(s(1.0)), sep_h as f32, 0.5);
         self.seps[1].visual.opacity(if tray_w > 0.0 { 1.0 } else { 0.0 });
@@ -953,7 +976,7 @@ impl Dock {
             self.revealed = false;
             crate::input::DOCK_PEEKING.store(false, std::sync::atomic::Ordering::Relaxed);
         }
-        let collapse = !self.hidden_for_fullscreen && self.dodged && !self.revealed && !self.peeking && !self.sheet.open;
+        let collapse = !self.hidden_for_fullscreen && self.dodged && !self.revealed && !self.peeking && !self.sheet.open && !SHOWCASE.get();
         if self.hidden() != (self.hide.target > 0.5) || collapse != (self.collapse.target > 0.5) {
             self.update_visibility();
         }
@@ -1380,7 +1403,7 @@ impl Dock {
     fn light(&mut self, dt: f64) -> bool {
         let g = self.glass_rect;
         self.fx.frame(0.0, 0.0, self.frame.w as f32, self.frame.h as f32);
-        self.fx_clip.set(g.x as f32, g.y as f32, g.w as f32, g.h as f32, (g.h.min(g.w) / 2.0) as f32);
+        self.fx_clip.set(g.x as f32, g.y as f32, g.w as f32, g.h as f32, (g.h.min(g.w) / 2.0 * palette().round) as f32);
         match (self.hovering, self.mouse) {
             (true, Some((mx, _))) => {
                 if self.spot_o.value < 0.02 {
@@ -1736,13 +1759,13 @@ impl Dock {
     /// Out of the way for a fullscreen app — unless a sheet was summoned (Win+Space search,
     /// clipboard history…): that lives in the dock window and would open invisibly.
     fn hidden(&self) -> bool {
-        self.hidden_for_fullscreen && !self.sheet.open
+        self.hidden_for_fullscreen && !self.sheet.open && !SHOWCASE.get()
     }
 
     /// One place decides whether the dock is up: fullscreen hides it completely; an
     /// overlapping window makes it slide away until summoned from the bottom edge.
     fn update_visibility(&mut self) {
-        let collapse = !self.hidden_for_fullscreen && self.dodged && !self.revealed && !self.peeking && !self.sheet.open;
+        let collapse = !self.hidden_for_fullscreen && self.dodged && !self.revealed && !self.peeking && !self.sheet.open && !SHOWCASE.get();
         self.collapse.set(if collapse { 1.0 } else { 0.0 });
         if self.hidden() {
             self.hide.set_with(1.0, motion::GENTLE);

@@ -720,7 +720,7 @@ impl Plugin for Corners {
     }
 
     fn shutdown(&mut self) {
-        self.talk.finish(false);
+        self.talk.finish();
         self.share.leave();
         self.duck.sync_registry();
         restore_ducked();

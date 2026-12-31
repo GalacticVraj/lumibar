@@ -560,3 +560,64 @@ pub fn virtual_screen() -> Rect {
         )
     }
 }
+
+/// A compositor on this thread, for tests that draw off screen.
+#[cfg(test)]
+pub fn test_stage() -> windows::System::DispatcherQueueController {
+    use windows::Win32::System::WinRT::{CreateDispatcherQueueController, DispatcherQueueOptions, DQTAT_COM_STA, DQTYPE_THREAD_CURRENT};
+    assert!(!std::path::Path::new(&std::env::var("APPDATA").unwrap()).join("LumiBar/settings.json").exists(), "use an empty APPDATA, not your own settings");
+    unsafe {
+        let _ = windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED);
+    }
+    let q = unsafe { CreateDispatcherQueueController(DispatcherQueueOptions { dwSize: std::mem::size_of::<DispatcherQueueOptions>() as u32, threadType: DQTYPE_THREAD_CURRENT, apartmentType: DQTAT_COM_STA }) }.unwrap();
+    crate::gfx::init().unwrap();
+    crate::gfx::set_scale(std::env::var("SCALE").ok().and_then(|v| v.parse().ok()).unwrap_or(1.0));
+    crate::theme::init();
+    if std::env::var_os("LIGHT").is_some() {
+        crate::theme::update(|s| s.preset = "Pure Light".into());
+    }
+    q
+}
+
+/// Keep the windows alive for `secs`, calling `f` every frame.
+#[cfg(test)]
+pub fn test_run(secs: f64, mut f: impl FnMut(f64)) {
+    let t = std::time::Instant::now();
+    while t.elapsed().as_secs_f64() < secs {
+        unsafe {
+            let mut msg = MSG::default();
+            while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+                let _ = DispatchMessageW(&msg);
+            }
+        }
+        f(0.016);
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+}
+
+/// A picture of the window, as a .bmp.
+#[cfg(test)]
+pub fn test_shot(h: HWND, w: i32, hgt: i32, to: &std::path::Path) {
+    use windows::Win32::Graphics::Gdi::*;
+    unsafe {
+        let screen = GetDC(None);
+        let dc = CreateCompatibleDC(screen);
+        let bmp = CreateCompatibleBitmap(screen, w, hgt);
+        let old = SelectObject(dc, bmp);
+        let _ = windows::Win32::Storage::Xps::PrintWindow(h, dc, windows::Win32::Storage::Xps::PRINT_WINDOW_FLAGS(2));
+        SelectObject(dc, old);
+        let mut px = vec![0u8; (w * hgt * 4) as usize];
+        let mut bi = BITMAPINFO { bmiHeader: BITMAPINFOHEADER { biSize: 40, biWidth: w, biHeight: hgt, biPlanes: 1, biBitCount: 32, ..Default::default() }, ..Default::default() };
+        GetDIBits(dc, bmp, 0, hgt as u32, Some(px.as_mut_ptr() as *mut _), &mut bi, DIB_RGB_COLORS);
+        let mut f = b"BM".to_vec();
+        for v in [54 + px.len() as u32, 0, 54, 40, w as u32, hgt as u32, 0x0020_0001, 0, px.len() as u32, 0, 0, 0, 0] {
+            f.extend(v.to_le_bytes());
+        }
+        f.extend(px);
+        std::fs::write(to, f).unwrap();
+        let _ = DeleteObject(bmp);
+        let _ = DeleteDC(dc);
+        ReleaseDC(None, screen);
+    }
+}

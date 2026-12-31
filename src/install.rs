@@ -77,7 +77,7 @@ fn old_dir() -> PathBuf {
     env_dir("LOCALAPPDATA").join("Programs").join("NexusOS")
 }
 
-fn exe_of(pid: u32) -> Option<PathBuf> {
+pub(crate) fn exe_of(pid: u32) -> Option<PathBuf> {
     use windows::Win32::System::Threading::{QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
     unsafe {
         let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
@@ -91,6 +91,13 @@ fn exe_of(pid: u32) -> Option<PathBuf> {
 
 /// Running copies of us under either name (any folder), except this process.
 fn running() -> Vec<u32> {
+    // Other programs are called nexus.exe too: only the one from our old folder is ours.
+    let old = named("nexus.exe").into_iter().filter(|p| exe_of(*p).is_some_and(|e| e.starts_with(old_dir())));
+    named("lumibar.exe").into_iter().chain(old).collect()
+}
+
+/// Running programs whose exe has this name, except this process.
+pub(crate) fn named(exe: &str) -> Vec<u32> {
     let mut out = Vec::new();
     unsafe {
         let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return out };
@@ -99,9 +106,7 @@ fn running() -> Vec<u32> {
         let mut ok = Process32FirstW(snap, &mut e).is_ok();
         while ok {
             let n = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
-            let name = String::from_utf16_lossy(&e.szExeFile[..n]).to_ascii_lowercase();
-            // Other programs are called nexus.exe too: only the one from our old folder is ours.
-            if e.th32ProcessID != me && (name == "lumibar.exe" || (name == "nexus.exe" && exe_of(e.th32ProcessID).is_some_and(|p| p.starts_with(old_dir())))) {
+            if e.th32ProcessID != me && String::from_utf16_lossy(&e.szExeFile[..n]).eq_ignore_ascii_case(exe) {
                 out.push(e.th32ProcessID);
             }
             ok = Process32NextW(snap, &mut e).is_ok();
@@ -213,6 +218,19 @@ fn migrate_credentials() {
     }
 }
 
+/// The version `register` noted for the installed copy.
+fn installed_version() -> Option<String> {
+    let (mut buf, mut n) = ([0u16; 32], 64u32);
+    let r = unsafe { RegGetValueW(HKEY_CURRENT_USER, &HSTRING::from(ARP_KEY), w!("DisplayVersion"), RRF_RT_REG_SZ, None, Some(buf.as_mut_ptr() as _), Some(&mut n)) };
+    r.is_ok().then(|| String::from_utf16_lossy(&buf[..buf.iter().position(|&c| c == 0).unwrap_or(0)]))
+}
+
+/// Is version `a` older than `b` ("1.3.2" < "1.10.0")?
+fn older(a: &str, b: &str) -> bool {
+    let n = |v: &str| v.split('.').map(|p| p.parse::<u32>().unwrap_or(0)).collect::<Vec<_>>();
+    n(a) < n(b)
+}
+
 /// Double-clicked outside the install folder: offer to install, or to replace a different
 /// installed version with this one.
 /// True = installed (and the installed copy is starting), so this process should exit.
@@ -223,7 +241,10 @@ pub fn offer() -> bool {
     if installed() || (update && same()) || (!update && crate::win::instance().is_some()) {
         return false;
     }
-    let text = if update {
+    let newer = if update { installed_version().filter(|v| older(env!("CARGO_PKG_VERSION"), v)) } else { None };
+    let text = if let Some(v) = &newer {
+        format!("This is an OLDER LumiBar ({}). You have {v} installed.\n\nGo back to the older one? You would lose what {v} added and fixed.", env!("CARGO_PKG_VERSION"))
+    } else if update {
         format!("Replace the installed LumiBar with this copy (version {})?\n\nYour settings are kept.", env!("CARGO_PKG_VERSION"))
     } else {
         format!(
@@ -231,9 +252,9 @@ pub fn offer() -> bool {
             install_dir().display()
         )
     };
-    let r = unsafe { MessageBoxW(None, &HSTRING::from(text), w!("LumiBar"), MB_YESNO | MB_ICONQUESTION) };
+    let r = unsafe { MessageBoxW(None, &HSTRING::from(text), w!("LumiBar"), MB_YESNO | if newer.is_some() { MB_ICONWARNING | MB_DEFBUTTON2 } else { MB_ICONQUESTION }) };
     if r != IDYES {
-        return false;
+        return newer.is_some(); // keep the newer one: don't run the old one beside it either
     }
     if let Err(e) = install() {
         unsafe { MessageBoxW(None, &HSTRING::from(format!("LumiBar could not be installed:\n{e}")), w!("LumiBar"), MB_ICONERROR) };
@@ -323,6 +344,7 @@ fn register(exe: &Path) {
 /// %APPDATA%\LumiBar are kept.
 pub fn uninstall() {
     stop_running();
+    crate::plugins::companions::stop_bundled(); // LumiBar does this as it quits; it may have been killed
     crate::system::clean_up_after_crash();
     let _ = std::fs::remove_file(shortcut());
     crate::system::set_run_key(None);
@@ -352,6 +374,12 @@ pub fn uninstall() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_older_copy_is_told_apart() {
+        assert!(older("1.3.1", "1.3.2") && older("1.9.0", "1.10.0"));
+        assert!(!older("1.4.0", "1.4.0") && !older("1.4.0", "1.3.9") && !older("1.4.0", ""));
+    }
 
     #[test]
     fn store_edition_asks_first() {

@@ -733,6 +733,11 @@ fn offer_access() {
     ask("notify-access", 70, 20.0, "Let LumiBar show your notifications?", vec![("\u{E713}", "Open settings", true, open)]);
 }
 
+/// Windows lets LumiBar read notifications.
+pub fn allowed() -> bool {
+    UserNotificationListener::Current().and_then(|l| l.GetAccessStatus()).ok() == Some(UserNotificationListenerAccessStatus::Allowed)
+}
+
 /// Watch Windows' notification list. NotificationChanged needs package identity, so poll.
 fn watch_toasts(tx: Sender<Note>) {
     std::thread::spawn(move || {

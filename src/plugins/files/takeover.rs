@@ -268,7 +268,17 @@ fn settled(h: HWND) -> Option<Option<String>> {
     let mut b = [0u16; 512];
     let n = unsafe { windows::Win32::UI::WindowsAndMessaging::GetWindowTextW(h, &mut b) } as usize;
     let title = String::from_utf16_lossy(&b[..n]);
-    title.starts_with(&display).then(|| target_of(&parsing))
+    title.starts_with(&display).then(|| target_of(&parsing).filter(|t| browsable(t)))
+}
+
+/// A real folder (or This PC, Home, the bin), or a ZIP (the page opens it like one). A folder
+/// inside a ZIP has a path too, but only Explorer knows it.
+fn browsable(target: &str) -> bool {
+    !target.contains('\\') || std::path::Path::new(target).is_dir() || is_zip(target)
+}
+
+fn is_zip(target: &str) -> bool {
+    target.to_ascii_lowercase().ends_with(".zip") && std::path::Path::new(target).is_file()
 }
 
 /// The parsing and display names of the folder an Explorer window shows, once it has one.
@@ -338,6 +348,18 @@ mod tests {
         remove_keys(&r);
         assert_eq!(reg_get(&format!(r"{r}\Directory\shell"), "").as_deref(), Some("theirs"));
         delete_tree(r.trim_end_matches(r"\Classes"));
+    }
+
+    #[test]
+    fn a_zip_opened_in_explorer_comes_along() {
+        let d = std::env::temp_dir().join(format!("lumibar-zip-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let zip = d.join("a.zip");
+        std::fs::write(&zip, b"PK").unwrap();
+        let ok = |p: &std::path::Path| browsable(&p.to_string_lossy());
+        let got = (ok(&d), ok(&zip), ok(&zip.join("inside")), browsable("pc"));
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(got, (true, true, false, true));
     }
 
     #[test]

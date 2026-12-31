@@ -864,6 +864,8 @@ pub(crate) enum Cmd {
     News,
     /// The full LumiBar guide (every feature and setting), opened in the browser.
     Guide,
+    /// The animated tour.
+    Tour,
     /// The meeting-keys card.
     MeetKeys,
     /// Google sign-in: use it (false), or change the saved login (true).
@@ -896,6 +898,7 @@ pub(crate) const CONFIRM_SECS: f64 = 3.0;
 
 /// (title, comma-separated lower-case aliases, Segoe Fluent glyph, command).
 const COMMANDS: &[(&str, &str, &str, Cmd)] = &[
+    ("Take the tour", "tour, take the tour, intro, introduction, tutorial, show me around, what can lumibar do", "\u{E768}", Cmd::Tour),
     ("LumiBar guide", "guide, help, set up, setup, set up lumibar, getting started, connect google, cheat sheet, cheatsheet, shortcuts, keyboard shortcuts, features, how to, manual", "\u{E897}", Cmd::Guide),
     ("Meeting keys", "meeting keys, call shortcuts, meeting shortcuts, meet keys, mute key, notes key", "\u{E8D6}", Cmd::MeetKeys),
     ("Google login", "google login, gmail login, sign in to google, college login, college gmail", "\u{E928}", Cmd::GoogleLogin(false)),
@@ -1101,6 +1104,7 @@ pub(crate) fn run_cmd(cmd: Cmd) {
         Cmd::News => super::news::show_now(),
         Cmd::CleanUp => super::cleanup::open(),
         Cmd::Guide => super::guide::open(),
+        Cmd::Tour => crate::event::post(Event::Timer(super::fun::TIMER_DEMO + super::fun::DEMOS.len() - 1)),
         Cmd::MeetKeys => event::post(Event::Hotkey(Hotkey::MeetKeys)),
         Cmd::GoogleLogin(false) => event::post(Event::Hotkey(Hotkey::SignIn)),
         Cmd::GoogleLogin(true) => super::signin::change(),

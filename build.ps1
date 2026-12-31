@@ -1,4 +1,4 @@
-# Builds LumiBar. Usage: .\build.ps1 [release|check|test|run|debug|install|package|store]
+# Builds LumiBar. Usage: .\build.ps1 [release|check|test|run|debug|companions|install|package|store]
 param([string]$mode = "release")
 $tc = "$env:USERPROFILE\.rustup\toolchains\stable-x86_64-pc-windows-gnu\lib\rustlib\x86_64-pc-windows-gnu\bin\self-contained"
 $env:Path = "$env:USERPROFILE\.cargo\bin;$tc;$env:Path"
@@ -6,7 +6,27 @@ $env:Path = "$env:USERPROFILE\.cargo\bin;$tc;$env:Path"
 $env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE\.cargo=cargo"
 Set-Location $PSScriptRoot
 $exe = ".\target\release\LumiBar.exe"
+# Orbit and Obsidot come with LumiBar (src/plugins/companions.rs), built from their own folders
+# next to this one's parent. Without them LumiBar builds and runs all the same, just without them.
+if ($mode -in "install", "package", "store" -and -not ((Test-Path companions\orbit.exe) -and (Test-Path companions\Obsidot.exe))) {
+  throw "Run .\build.ps1 companions first (or put orbit.exe and Obsidot.exe in companions\)"
+}
 switch ($mode) {
+  "companions" {
+    $root = Resolve-Path "$PSScriptRoot\..\.."
+    New-Item -ItemType Directory -Force companions | Out-Null
+    $flags = $env:CARGO_ENCODED_RUSTFLAGS
+    $env:CARGO_ENCODED_RUSTFLAGS = $flags + [char]0x1f + '--cfg' + [char]0x1f + 'getrandom_backend="windows_legacy"'
+    $env:CARGO_TARGET_DIR = "$PSScriptRoot\target\orbit"
+    Push-Location "$root\Orbit Ring"; cargo build --release --locked; $ok = $LASTEXITCODE -eq 0; Pop-Location
+    $env:CARGO_ENCODED_RUSTFLAGS = $flags; Remove-Item Env:CARGO_TARGET_DIR
+    if (-not $ok) { throw "Orbit didn't build" }
+    Copy-Item target\orbit\release\orbit.exe companions -Force
+    $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"; $o = "$root\Obsidot"
+    & $csc /nologo /target:winexe /platform:x64 /optimize+ "/out:$PSScriptRoot\companions\Obsidot.exe" "/win32manifest:$o\src\app.manifest" "/win32icon:$o\src\obsidot.ico" /r:System.Windows.Forms.dll /r:System.Drawing.dll "$o\src\*.cs"
+    if ($LASTEXITCODE -ne 0) { throw "Obsidot didn't build" }
+    Get-ChildItem companions | Format-Table Name, Length
+  }
   "check"   { cargo check --message-format short }
   "test"    { cargo test --bin LumiBar }
   "run"     { cargo run --release }
@@ -55,6 +75,8 @@ switch ($mode) {
     $dir = "target\msix"; New-Item -ItemType Directory -Force "$dir\Assets" | Out-Null
     Copy-Item $exe "$dir\LumiBar.exe" -Force
     Copy-Item "store\Assets\*.png" "$dir\Assets" -Force
+    New-Item -ItemType Directory -Force "$dir\companions" | Out-Null
+    Copy-Item companions\orbit.exe, companions\Obsidot.exe "$dir\companions" -Force
     $x = Get-Content store\AppxManifest.xml -Raw
     foreach ($k in "name", "publisher", "publisherDisplayName") { $x = $x.Replace("{$k}", [Security.SecurityElement]::Escape($id.$k)) }
     [IO.File]::WriteAllText("$PSScriptRoot\$dir\AppxManifest.xml", $x.Replace("{version}", "$ver.0"))

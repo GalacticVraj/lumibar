@@ -457,6 +457,8 @@ pub struct Slider {
     grow: Spring,
     drag: bool,
     inside: bool,
+    /// A color strip with a round knob, instead of a filled bar.
+    knob: bool,
 }
 
 impl Slider {
@@ -472,7 +474,13 @@ impl Slider {
             add(&root, &l.visual);
             l
         });
-        Slider { root, track, fill, glyph, rect: Rect::default(), value, shown: Spring::new(value, motion::SNAPPY), grow: Spring::new(0.0, motion::SNAPPY), drag: false, inside: false }
+        Slider { root, track, fill, glyph, rect: Rect::default(), value, shown: Spring::new(value, motion::SNAPPY), grow: Spring::new(0.0, motion::SNAPPY), drag: false, inside: false, knob: false }
+    }
+
+    /// Paint the track with `b` and mark the place with a knob.
+    pub fn strip(&mut self, b: &windows::UI::Composition::CompositionLinearGradientBrush) {
+        let _ = self.track.visual.SetBrush(b);
+        self.knob = true;
     }
 
     pub fn set_rect(&mut self, r: Rect) {
@@ -494,6 +502,11 @@ impl Slider {
         let th = h * (0.55 + 0.45 * g);
         let y = (h - th) / 2.0;
         self.track.frame(0.0, y, w, th, th / 2.0);
+        if self.knob {
+            let d = th + 4.0;
+            self.fill.frame((w - d) * self.shown.f().clamp(0.0, 1.0), y - 2.0, d, d, d / 2.0);
+            return;
+        }
         let fw = (w * self.shown.f()).clamp(th.min(w), w);
         self.fill.frame(0.0, y, fw, th, th / 2.0);
         if let Some(l) = &self.glyph {

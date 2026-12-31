@@ -34,6 +34,12 @@ pub struct App {
 impl App {
     pub fn new() -> windows::core::Result<App> {
         let first_run = !theme::settings().first_run_done;
+        // The tour opens (it ends at Set up) on a new install and once for each new version (1.4, 1.5; not 1.4.1).
+        let version = concat!(env!("CARGO_PKG_VERSION_MAJOR"), ".", env!("CARGO_PKG_VERSION_MINOR"));
+        let set_up = theme::settings().seen_version != version;
+        if set_up {
+            theme::update(|s| s.seen_version = version.into());
+        }
         if first_run {
             let pins = apps::taskbar_pins();
             theme::update(move |s| {
@@ -52,8 +58,8 @@ impl App {
             crate::dlog(&format!("plugin init: {}", p.name()));
             p.init();
         }
-        if first_run {
-            plugins::guide::open(); // starts with "Set up"
+        if set_up {
+            win::set_timer(plugins::fun::TIMER_TOUR_START, if first_run { 1500 } else { 8000 }); // an update: after the greeting
         }
         input::start();
         win::set_timer(TIMER_TASKBAR, 3000);

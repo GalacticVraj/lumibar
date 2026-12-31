@@ -119,6 +119,7 @@ fn handle(mut s: TcpStream, sv: &Server) {
         ("GET", "/api/bin") => send_json(&mut s, &json!({"items": ops::bin_list_now()})),
         ("GET", "/api/insights") => respond(&mut s, "200 OK", "application/json", &[], insights::current().as_bytes()),
         ("GET", "/api/file") => file(&mut s, &req, &param(q, "path"), param(q, "max").parse().ok()),
+        ("GET", "/api/pdf") => pdf(&mut s, &param(q, "path"), param(q, "n").parse().ok(), param(q, "w").parse().unwrap_or(1000)),
         ("GET", "/api/events") => events(&mut s, &param(q, "path")),
         ("GET", "/api/search") => search(&mut s, &param(q, "path"), &param(q, "q")),
         ("GET", "/api/stats") => send_json(&mut s, &stats()),
@@ -137,22 +138,98 @@ fn handle(mut s: TcpStream, sv: &Server) {
     }
 }
 
+/// Pinned folders; files opened lately and when (unix ms).
+type Lists = (Vec<String>, Vec<(String, u64)>);
+
+/// Quick access pins and recent files. Asking Windows takes 0.2 to 1 s, so the last answer is
+/// given at once and renewed for the next time.
+fn pins_and_recent() -> Lists {
+    fn ask() -> Lists {
+        let wait = Duration::from_secs(2);
+        let pins = std::thread::spawn(move || shell::on_shell(shell::quick_access_pins, wait).unwrap_or_default());
+        let recent = shell::on_shell(|| shell::recent_files(40), wait).unwrap_or_default();
+        let r = (pins.join().unwrap_or_default(), recent);
+        *LISTS.lock().unwrap() = Some(r.clone());
+        r
+    }
+    static ASKING: AtomicBool = AtomicBool::new(false);
+    let last = LISTS.lock().unwrap().clone();
+    let Some(last) = last else { return ask() };
+    if !ASKING.swap(true, Ordering::SeqCst) {
+        std::thread::spawn(|| {
+            ask();
+            ASKING.store(false, Ordering::SeqCst);
+        });
+    }
+    last
+}
+static LISTS: std::sync::Mutex<Option<Lists>> = std::sync::Mutex::new(None);
+
+/// A folder was pinned or unpinned: the next Home asks Windows again.
+pub(super) fn forget_pins() {
+    *LISTS.lock().unwrap() = None;
+}
+
+/// The newest finished downloads and when they landed (unix ms). A download keeps the date the
+/// site gave it, so when the file was made here counts too.
+fn downloads(dir: &Path, max: usize) -> Vec<(fsx::Entry, u64)> {
+    const PARTIAL: [&str; 6] = ["crdownload", "part", "partial", "download", "opdownload", "tmp"];
+    let mut all: Vec<(fsx::Entry, u64)> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let m = e.metadata().ok()?;
+            let made = m.created().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis() as u64;
+            Some((fsx::entry_from(&e.path().to_string_lossy(), &m), made))
+        })
+        .filter(|(e, _)| !e.dir && !e.hidden && !PARTIAL.contains(&e.ext.as_str()))
+        .collect();
+    all.sort_by(|a, b| b.1.cmp(&a.1));
+    all.truncate(max);
+    all
+}
+
+/// Files opened or downloaded lately, the latest first: each entry with `opened` and/or `got`
+/// (unix ms) and `at`, the later of the two.
+fn recents(opened: &[(String, u64)], got: Vec<(fsx::Entry, u64)>) -> Vec<Value> {
+    let mut all: Vec<(fsx::Entry, Option<u64>, Option<u64>)> = got.into_iter().map(|(e, t)| (e, None, Some(t))).collect();
+    for (p, t) in opened {
+        match all.iter_mut().find(|x| x.0.path.eq_ignore_ascii_case(p)) {
+            Some(x) => x.1 = Some(*t),
+            None => all.extend(fsx::entry_of(p).map(|e| (e, Some(*t), None))),
+        }
+    }
+    all.sort_by_key(|x| std::cmp::Reverse(x.1.max(x.2)));
+    all.into_iter()
+        .map(|(e, opened, got)| {
+            let mut v = json!(e);
+            v["at"] = json!(opened.max(got));
+            v["opened"] = json!(opened);
+            v["got"] = json!(got);
+            v
+        })
+        .collect()
+}
+
 fn home() -> Value {
     let (hidden, ext) = fsx::explorer_prefs();
-    let pins = shell::on_shell(shell::quick_access_pins, Duration::from_secs(2)).unwrap_or_default();
-    let recent = shell::on_shell(|| shell::recent_files(20), Duration::from_secs(2)).unwrap_or_default();
+    let (pins, recent) = pins_and_recent();
     let name_of = |p: &str| Path::new(p).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| p.to_string());
+    let places = fsx::places();
+    let got = places.iter().find(|p| p.key == "downloads").map(|p| downloads(Path::new(&p.path), 40)).unwrap_or_default();
     json!({
-        "places": fsx::places(),
+        "places": places,
         "drives": fsx::drives(),
         "pins": pins.iter().map(|p| json!({"name": name_of(p), "path": p})).collect::<Vec<_>>(),
-        "recent": recent.iter().filter_map(|p| fsx::entry_of(p)).collect::<Vec<_>>(),
+        "recent": recents(&recent, got),
         "prefs": {"hidden": hidden, "ext": ext},
         "accent": accent(),
         "accent_dark_mode": shades().0,
         "accent_light_mode": shades().1,
         "transparency": transparency(),
         "wall": wall(),
+        "orbit": crate::plugins::companions::has_orbit(),
     })
 }
 
@@ -320,6 +397,17 @@ fn file(s: &mut TcpStream, req: &Req, path: &str, max: Option<u64>) {
     let _ = std::io::copy(&mut (&mut f).take(len), s);
 }
 
+/// A PDF's page count, or with `n` that page as a picture.
+fn pdf(s: &mut TcpStream, path: &str, n: Option<u32>, w: u32) {
+    match n {
+        None => send_json(s, &super::pdf::info(path).map_or_else(|e| json!({"error": e.message()}), |(pages, ratio)| json!({"pages": pages, "ratio": ratio}))),
+        Some(n) => match super::pdf::page(path, n, w) {
+            Ok(png) => respond(s, "200 OK", "image/png", &[("Cache-Control", "private, max-age=600")], &png),
+            Err(_) => respond(s, "404 Not Found", "text/plain", &[], b""),
+        },
+    }
+}
+
 fn sse_head(s: &mut TcpStream) -> bool {
     s.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nConnection: keep-alive\r\nX-Content-Type-Options: nosniff\r\n\r\n").is_ok()
 }
@@ -428,7 +516,19 @@ fn act(body: &[u8]) -> Value {
     let v: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
     let path = v["path"].as_str().unwrap_or_default().to_string();
     let ok = match v["name"].as_str().unwrap_or_default() {
-        "open" => shell::open_wait(path, SHELL_WAIT),
+        "open" => {
+            // Windows opens a ZIP in an Explorer window: let it show at once.
+            if path.to_ascii_lowercase().ends_with(".zip") {
+                super::takeover::pass();
+            }
+            shell::open_wait(path, SHELL_WAIT)
+        }
+        "unzip" => {
+            return match super::unzip::open(&path) {
+                Ok(dir) => json!({"ok": true, "dir": dir}),
+                Err(e) => json!({"ok": false, "error": e}),
+            }
+        }
         "explorer" => shell::open_in_explorer(&path, false),
         "reveal" => shell::open_in_explorer(&path, true),
         "pref" => {
@@ -653,6 +753,21 @@ mod tests {
         std::fs::write(&p, b"x").unwrap();
         let (h, _) = get(port, &tok, &format!("/api/thumb?path={}&s=96&m=1", enc(&p.to_string_lossy())));
         assert!(h.starts_with("HTTP/1.1 204"), "{h}");
+    }
+
+    #[test]
+    fn recents_mix_downloads_and_opened_files() {
+        let d = tmp("recents");
+        for n in ["a.pdf", "b.zip", "c.crdownload"] {
+            std::fs::write(d.join(n), b"x").unwrap();
+        }
+        let got = downloads(&d, 10);
+        assert_eq!(got.len(), 2, "an unfinished download doesn't show");
+        let (a, far) = (d.join("a.pdf").to_string_lossy().into_owned(), got[0].1 + 60_000);
+        let v = recents(&[(a.clone(), far), (d.join("gone.txt").to_string_lossy().into_owned(), far)], got);
+        assert_eq!(v.len(), 2, "one row a file, and none for a deleted one");
+        assert_eq!((v[0]["path"].as_str(), v[0]["at"].as_u64()), (Some(a.as_str()), Some(far)), "the last used is first");
+        assert!(v[0]["got"].is_u64() && v[1]["opened"].is_null());
     }
 
     #[test]

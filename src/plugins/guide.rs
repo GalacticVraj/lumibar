@@ -9,7 +9,7 @@ use serde_json::Value;
 const PAGE: &str = include_str!("guide.html");
 
 /// Settings that are private or not useful to read (secret calendar links, saved places…).
-const HIDDEN: [&str; 6] = ["calendars", "places", "workspaces", "pinned", "first_run_done", "corners"];
+const HIDDEN: [&str; 8] = ["calendars", "places", "workspaces", "pinned", "first_run_done", "corners", "seen_version", "use_for"];
 
 /// The page with `snippets` and `settings` (JSON) filled in, safe inside a <script>.
 fn page(snippets: &Value, settings: &Value) -> String {

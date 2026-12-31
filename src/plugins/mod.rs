@@ -38,6 +38,7 @@ pub mod eyecare;
 pub mod snippets;
 pub mod selection;
 pub mod ocr;
+pub mod companions;
 pub mod phonedrop;
 pub mod shelf;
 pub mod places;
@@ -133,6 +134,7 @@ fn every() -> Vec<Box<dyn Plugin>> {
         guide::create(),
         files::create(),
         signin::create(),
+        companions::create(),
     ]
 }
 

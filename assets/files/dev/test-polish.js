@@ -33,7 +33,7 @@ async page => {
   await page.locator('#main [data-id] .nm', { hasText: 'ideas.md' }).click({ button: 'right' }); await page.waitForTimeout(150);
   ok(await page.locator('#menu .mi .fl').count() >= 4, 'menu items have Windows icons');
   const mt = await page.locator('#menu').innerText();
-  ok(mt.includes('Ctrl+X') && !mt.includes('Ctrl X') && !/⇧/.test(mt), `shortcuts read like Windows (${mt.replace(/\n/g, ' | ')})`);
+  ok(await page.locator('#menu .mi[title="Cut (Ctrl+X)"]').count() === 1 && mt.includes('Ctrl+Shift+C') && !mt.includes('Ctrl X') && !/⇧/.test(mt), `shortcuts read like Windows (${mt.replace(/\n/g, ' | ')})`);
   ok(mt.includes('Show more options'), 'Windows\' wording: Show more options');
   await page.keyboard.press('Escape');
   await page.locator('[data-act="viewmenu"]').click(); await page.waitForTimeout(150);

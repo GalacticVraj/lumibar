@@ -36,8 +36,9 @@ A guide opens on the first start. The steps for your calendar, Google Meet, camp
 
 - **Dock and island:** magnifying dock, window previews, media, downloads, notifications, battery and privacy indicators.
 - **Search (Win + Space):** apps, files, maths, currency, commands, and `add lunch tomorrow 1pm`.
-- **Calls:** double-tap Shift to mute, private notes hidden from screen share, a clean desktop while you present, an alert when someone says your name.
-- **Lumi Files:** a file manager with tabs, columns, gallery, quick look and undo.
+- **Calls:** double-tap Shift to mute, private notes hidden from screen share, a clean desktop while you present.
+- **Lumi Files:** a file manager with tabs that stay, columns, gallery, undo and redo, and Windows' own right-click commands. Space previews PDF, Word, Excel, PowerPoint, ZIP and text files, without Office. Drag files out and it minimizes, so you can drop them on what's behind. ZIP files open like folders.
+- **Orbit and Obsidot included:** select files and press Alt + Q for [Orbit](https://github.com/GalacticVraj/orbit)'s ring of actions (compress, convert, merge, rename). Turn on [Obsidot](https://github.com/GalacticVraj/obsidot), a dot-matrix desktop clock with a focus timer, in LumiBar settings > Obsidot.
 - **Wellbeing:** eye breaks, water, wind-down, screen time, battery limit reminders.
 - **Phone:** send files, control slides or the whole PC from your phone's browser.
 - **Tune-up:** turn off Windows ads and suggestions, with exact restore.
@@ -74,6 +75,7 @@ Needs the Rust **GNU** toolchain (`rustup default stable-x86_64-pc-windows-gnu`)
 
 ```powershell
 .\build.ps1            # release build -> target\release\LumiBar.exe
+.\build.ps1 companions # Orbit and Obsidot, from ..\..\Orbit Ring and ..\..\Obsidot (needed below)
 .\build.ps1 install    # build, install for this user and start
 .\build.ps1 store      # package for the Microsoft Store (docs/STORE.md)
 .\build.ps1 test       # unit tests

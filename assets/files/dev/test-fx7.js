@@ -1,4 +1,4 @@
-// Ripple maximize, Quick Look, colour tags, place colours.
+// Ripple maximize, Quick Look, pins, recents, place colours.
 async page => {
   const fails = [], ok = (c, m) => { if (!c) fails.push(m); };
   const S = String.fromCharCode(92), U = ['C:', 'Users', 'you'].join(S), J = (...p) => [U, ...p].join(S);
@@ -32,20 +32,34 @@ async page => {
   await page.waitForTimeout(400);
   ok(await page.locator('#pv').count() === 0, 'and it is gone');
 
-  // Colour tags: from the right-click menu; a dot on the file; a place in the sidebar
+  // Pins: from the right-click menu to the sidebar, and back
   await go(J('Desktop'));
   await page.locator('#main [data-id] .nm', { hasText: 'todo.txt' }).click({ button: 'right' }); await page.waitForTimeout(150);
-  ok(await page.locator('#menu .tags [data-tag]').count() === 7, 'the menu offers six colours and none');
-  await page.locator('#menu .tags [data-tag="red"]').click(); await page.waitForTimeout(200);
-  const todo = page.locator('#main [data-id]', { hasText: 'todo.txt' });
-  ok(await todo.locator('.tag').count() === 1, 'the file shows its colour');
-  ok(await page.locator('#sidelist [data-loc="tag:red"]').count() === 1, 'Red appears in the sidebar');
-  await page.locator('#sidelist [data-loc="tag:red"]').click(); await page.waitForTimeout(300);
-  ok((await page.locator('#main [data-id]').allInnerTexts()).some(t => t.includes('todo')), 'Red lists the red files');
-  ok(await page.evaluate(() => document.title.includes('Red') || document.querySelector('#crumbs').innerText.includes('Red')), 'the place is called Red');
-  await page.locator('#main [data-id]', { hasText: 'todo' }).first().click({ button: 'right' }); await page.waitForTimeout(150);
-  await page.locator('#menu .tags [data-tag=""]').click(); await page.waitForTimeout(250);
-  ok(await page.locator('#sidelist [data-loc="tag:red"]').count() === 0, 'untagged: Red leaves the sidebar');
+  await page.locator('#menu .mi', { hasText: 'Pin to sidebar' }).click(); await page.waitForTimeout(250);
+  const pin = page.locator('#sidelist [data-pin]', { hasText: 'todo.txt' });
+  ok(await pin.count() === 1, 'a pinned file is in the sidebar');
+  await pin.click({ button: 'right' }); await page.waitForTimeout(150);
+  await page.locator('#menu .mi', { hasText: 'Unpin from sidebar' }).click(); await page.waitForTimeout(250);
+  ok(await pin.count() === 0, 'unpinned: it leaves');
+
+  // Recent: a place in the sidebar, and first on Home with its kinds
+  await page.locator('#sidelist [data-loc="recent"]').click(); await page.waitForTimeout(400);
+  const names = await page.locator('#main [data-id]').allInnerTexts();
+  ok(names.length === 5 && names[0].includes('Opened 5 min ago') && names[1].includes('Downloaded'), 'Recent lists what was opened and downloaded, the latest first: ' + names.slice(0, 2));
+  await page.locator('#sidelist [data-loc="home"]').click(); await page.waitForTimeout(500);
+  await page.locator('.rchip', { hasText: 'Opened' }).click(); await page.waitForTimeout(200);
+  ok(await page.locator('#main .flat .row').count() === 1, 'Opened shows only opened files');
+  await page.locator('.rchip', { hasText: 'Downloaded' }).click(); await page.waitForTimeout(200);
+  ok(await page.locator('#main .flat .row').count() === 4, 'Downloaded shows only downloads');
+  await page.locator('.rchip', { hasText: 'All' }).click();
+
+  // A pin whose file has gone
+  await go(J('Downloads'));
+  await page.locator('#main [data-id] .nm', { hasText: 'setup' }).click({ button: 'right' }); await page.waitForTimeout(150);
+  await page.locator('#menu .mi', { hasText: 'Pin to sidebar' }).click(); await page.waitForTimeout(250);
+  await page.locator('#main [data-id] .nm', { hasText: 'setup' }).click(); await page.keyboard.press('Delete'); await page.waitForTimeout(900);
+  await page.locator('#sidelist [data-pin]').click(); await page.waitForTimeout(400);
+  ok(await page.locator('#sidelist [data-pin]').count() === 0 && (await page.locator('#toast').innerText()).includes('no longer pinned'), 'says so and leaves');
 
   // Place colours: the window takes the colour of the place you're in
   const place = async () => { await page.waitForTimeout(400); return page.evaluate(() => getComputedStyle(document.querySelector('#placeband')).backgroundColor); };

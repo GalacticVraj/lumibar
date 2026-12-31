@@ -8,12 +8,14 @@ pub mod api;
 mod contents;
 pub mod fsx;
 mod imgdim;
+mod pdf;
 pub mod insights;
 pub mod ops;
 pub mod selection;
 pub mod takeover;
 pub mod host;
 pub mod shell;
+mod unzip;
 
 use super::Plugin;
 use crate::event::Event;
@@ -35,6 +37,7 @@ impl Plugin for Files {
             Event::Timer(host::TIMER_RELEASE) => host::release(),
             Event::Timer(host::TIMER_DEADLINE) => host::deadline(),
             Event::Timer(host::TIMER_PAINT) => host::painted(),
+            Event::Timer(host::TIMER_DRAG) => host::drag_tick(),
             Event::Timer(takeover::TIMER_CATCH) => takeover::tick(),
             Event::Shell(crate::event::ShellEv::Shown(h)) => takeover::on_shown(*h),
             Event::ThemeChanged => {

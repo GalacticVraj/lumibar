@@ -150,15 +150,15 @@ fn now_ms() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
 }
 
-fn obs_dir() -> PathBuf {
+pub(super) fn obs_dir() -> PathBuf {
     std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_default().join("Obsidot")
 }
 
 fn obs_exe() -> PathBuf {
-    std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_default().join(r"Programs\Obsidot\Obsidot.exe")
+    super::companions::obsidot().unwrap_or_default()
 }
 
-fn obsidot_running() -> bool {
+pub(super) fn obsidot_running() -> bool {
     unsafe {
         match OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, false, w!("OBSIDOT.living.puck")) {
             Ok(h) => {

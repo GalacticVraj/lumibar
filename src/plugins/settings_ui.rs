@@ -1,10 +1,11 @@
 //! LumiBar Settings — a calm Mica window: related settings share one inset grouped card with
 //! hairline dividers, every control sits on one right edge, and each page opens with its few
-//! everyday settings while the expert ones wait behind a collapsed "Advanced" row. A slow aurora
-//! drifts behind the glass, a live miniature dock shows every look change, light follows the
+//! everyday settings while the expert ones wait behind a collapsed "Advanced" row. Your wallpaper
+//! glows softly through the glass, a live miniature dock shows every look change, light follows the
 //! pointer and a ripple answers a switch turned on. Type anywhere to search (it finds Advanced
 //! rows too). Every change applies live; nothing ticks while the window sits still.
 
+use std::rc::Rc;
 use std::time::Instant;
 
 use windows::core::{Interface, HSTRING};
@@ -17,7 +18,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::UI::Color;
 use windows::UI::Composition::{
-    AnimationDirection, AnimationIterationBehavior, CompositionAnimation, CompositionClip, CompositionColorGradientStopCollection, CompositionLinearGradientBrush, CompositionMappingMode, CompositionRadialGradientBrush, ContainerVisual, Desktop::DesktopWindowTarget, SpriteVisual,
+    AnimationIterationBehavior, CompositionAnimation, CompositionClip, CompositionColorGradientStopCollection, CompositionLinearGradientBrush, CompositionMappingMode, CompositionRadialGradientBrush, ContainerVisual, Desktop::DesktopWindowTarget, SpriteVisual,
 };
 
 use super::tune;
@@ -31,16 +32,36 @@ use crate::win;
 
 // ───────────────────────────── tables ─────────────────────────────
 
+/// Each page's color in the sidebar, and what it's for.
+const LOOKS: [(Color, &str); PAGES.len()] = [
+    (rgba(48, 176, 96, 255), "A few minutes, and LumiBar knows you."),
+    (rgba(94, 92, 230, 255), "Make it look like yours. Changes show at once."),
+    (rgba(10, 122, 240, 255), "Switching, snapping and screen corners."),
+    (rgba(240, 130, 20, 255), "Copying, notes, files and quick tools."),
+    (rgba(230, 60, 70, 255), "Your day, reminders and calls."),
+    (rgba(230, 62, 120, 255), "Eyes, water, battery and rest."),
+    (rgba(20, 150, 170, 255), "Speed, space and startup apps."),
+    (rgba(168, 85, 230, 255), "Small surprises. Turn off any you don't want."),
+    (rgba(108, 116, 134, 255), "Starting up, Wi-Fi and LumiBar itself."),
+    (rgba(150, 110, 70, 255), "Switch off whole parts you never use."),
+    (rgba(38, 140, 210, 255), "The desktop clock and the pet."),
+];
+
 /// (preset, preview pill color, preview dot color)
-const PREVIEW: [(&str, Color, Color); 5] = [
+pub(super) const PREVIEW: [(&str, Color, Color); 10] = [
     ("Vision Glass", rgba(40, 44, 58, 235), rgba(138, 180, 255, 255)),
     ("Apple Frost", rgba(246, 246, 250, 235), rgba(10, 132, 255, 255)),
     ("Fluent Pro", rgba(40, 40, 46, 240), rgba(96, 205, 255, 255)),
     ("Pure Dark", rgba(14, 14, 16, 255), rgba(230, 230, 234, 255)),
     ("Pure Light", rgba(252, 252, 253, 255), rgba(28, 28, 30, 255)),
+    ("Midnight", rgba(20, 28, 66, 255), rgba(124, 156, 255, 255)),
+    ("Plum", rgba(64, 32, 78, 255), rgba(224, 140, 255, 255)),
+    ("Forest", rgba(20, 54, 45, 255), rgba(95, 214, 160, 255)),
+    ("Rose", rgba(255, 234, 241, 255), rgba(224, 69, 123, 255)),
+    ("Sand", rgba(252, 243, 226, 255), rgba(185, 115, 31, 255)),
 ];
 
-const ACCENTS: [&str; 9] = ["#8AB4FF", "#0A84FF", "#5E5CE6", "#BF5AF2", "#FF375F", "#FF9F0A", "#FFD60A", "#30D158", "system"];
+const ACCENTS: [&str; 10] = ["#8AB4FF", "#0A84FF", "#5E5CE6", "#BF5AF2", "#FF375F", "#FF9F0A", "#FFD60A", "#30D158", "wallpaper", "system"];
 
 /// Hot-corner actions (Settings.corners values), in cycling order: (value, label, glyph).
 const CORNER_ACTIONS: [(&str, &str, &str); 7] = [
@@ -95,7 +116,7 @@ const S_MAGNIFY: usize = 4;
 const S_SPEED: usize = 5;
 const S_SHADOWS: usize = 6;
 const S_SPACING: usize = 7;
-const SLIDERS: [SliderSpec; 8] = [
+const SLIDERS: [SliderSpec; 11] = [
     SliderSpec { min: 0.0, max: 1.0, get: |s| s.blur, set: |s, v| s.blur = v, fmt: pct },
     SliderSpec { min: 0.0, max: 0.95, get: |s| s.transparency, set: |s, v| s.transparency = v, fmt: pct },
     SliderSpec { min: 8.0, max: 36.0, get: |s| s.radius, set: |s, v| s.radius = v.round(), fmt: px },
@@ -104,7 +125,27 @@ const SLIDERS: [SliderSpec; 8] = [
     SliderSpec { min: 0.5, max: 2.0, get: |s| s.animation_speed, set: |s, v| s.animation_speed = v, fmt: times },
     SliderSpec { min: 0.0, max: 1.0, get: |s| s.shadows, set: |s, v| s.shadows = v, fmt: pct },
     SliderSpec { min: 2.0, max: 16.0, get: |s| s.spacing, set: |s, v| s.spacing = v.round(), fmt: px },
+    SliderSpec {
+        min: 0.0,
+        max: 359.0,
+        get: |s| theme::hue_of(theme::accent_color(&s.accent)),
+        set: |s, v| {
+            let c = theme::from_hue(v);
+            s.accent = format!("#{:02X}{:02X}{:02X}", c.R, c.G, c.B);
+        },
+        fmt: hue_name,
+    },
+    SliderSpec { min: 0.0, max: 1.0, get: |s| s.dock_round, set: |s, v| s.dock_round = v, fmt: pct },
+    SliderSpec { min: 2.0, max: 28.0, get: |s| s.dock_gap, set: |s, v| s.dock_gap = v.round(), fmt: px },
 ];
+const S_HUE: usize = 8;
+const S_ROUND: usize = 9;
+const S_GAP: usize = 10;
+
+fn hue_name(h: f64) -> String {
+    const NAMES: [(f64, &str); 10] = [(15.0, "Red"), (45.0, "Orange"), (70.0, "Yellow"), (165.0, "Green"), (195.0, "Teal"), (250.0, "Blue"), (290.0, "Purple"), (345.0, "Pink"), (360.0, "Red"), (f64::MAX, "")];
+    NAMES.iter().find(|n| h < n.0).map_or("", |n| n.1).into()
+}
 
 type Flag = (fn(&Settings) -> bool, fn(&mut Settings, bool));
 const F_HIDE_TASKBAR: usize = 0;
@@ -146,7 +187,11 @@ const F_SHARE: usize = 33;
 const F_CALL_BATTERY: usize = 34;
 const F_FILES: usize = 35;
 const F_WATER: usize = 36;
-const FLAGS: [Flag; 37] = [
+const F_ORBIT: usize = 37;
+const F_OBSIDOT: usize = 38;
+const F_WALL_TINT: usize = 39;
+const F_HOUR_TINT: usize = 40;
+const FLAGS: [Flag; 41] = [
     (|s| s.hide_taskbar, |s, v| s.hide_taskbar = v),
     (|s| s.reserve_space, |s, v| s.reserve_space = v),
     (|s| s.replace_alt_tab, |s, v| s.replace_alt_tab = v),
@@ -184,6 +229,10 @@ const FLAGS: [Flag; 37] = [
     (|s| s.call_battery, |s, v| s.call_battery = v),
     (|s| s.files_takeover, |s, v| s.files_takeover = v),
     (|s| s.water_reminder, |s, v| s.water_reminder = v),
+    (|s| s.orbit, |s, v| s.orbit = v),
+    (|s| s.obsidot, |s, v| s.obsidot = v),
+    (|s| s.wall_tint, |s, v| s.wall_tint = v),
+    (|s| s.hour_tint, |s, v| s.hour_tint = v),
 ];
 
 /// A number setting picked from a few chips. `key` is its Settings field (tests check it).
@@ -223,6 +272,8 @@ const C_GUARD_GB: usize = 9;
 const C_NOTIFY_HOLD: usize = 10;
 const C_SELECTION: usize = 11;
 const C_CLAUDE_ASK: usize = 12;
+const C_USE: usize = 13;
+const C_MARK: usize = 14;
 fn ms(v: u32) -> String {
     format!("{v} ms")
 }
@@ -232,11 +283,12 @@ fn gbs(v: u32) -> String {
 // Text settings shown as chips: the chip's number is the option's index.
 const HOLD: [&str; 2] = ["busy", "never"];
 const SELECT: [&str; 2] = ["all", "min"];
+const MARK: [&str; 3] = ["dot", "line", "none"];
 const ASK: [&str; 3] = ["pause", "chime", "silent"];
 fn pick(opts: &[&str], v: &str) -> u32 {
     opts.iter().position(|o| *o == v).unwrap_or(0) as u32
 }
-static CHOICES: [Choice; 13] = [
+static CHOICES: [Choice; 15] = [
     Choice { key: "reminder_minutes", get: |s| s.reminder_minutes, set: |s, v| s.reminder_minutes = v, opts: &[5, 10, 15], label: mins },
     Choice { key: "eye_interval_min", get: |s| s.eye_interval_min, set: |s, v| s.eye_interval_min = v, opts: &[15, 20, 30, 45], label: mins },
     Choice { key: "eye_break_secs", get: |s| s.eye_break_secs, set: |s, v| s.eye_break_secs = v, opts: &[10, 20, 30], label: secs },
@@ -250,7 +302,28 @@ static CHOICES: [Choice; 13] = [
     Choice { key: "notify_hold", get: |s| pick(&HOLD, &s.notify_hold), set: |s, v| s.notify_hold = HOLD[v as usize].into(), opts: &[0, 1], label: |v| ["While busy", "Never"][v as usize].into() },
     Choice { key: "selection_mode", get: |s| pick(&SELECT, &s.selection_mode), set: |s, v| s.selection_mode = SELECT[v as usize].into(), opts: &[0, 1], label: |v| ["All", "Fewer"][v as usize].into() },
     Choice { key: "claude_ask", get: |s| pick(&ASK, &s.claude_ask), set: |s, v| s.claude_ask = ASK[v as usize].into(), opts: &[0, 1, 2], label: |v| ["Chime + pause", "Chime", "Silent"][v as usize].into() },
+    Choice { key: "use_for", get: |s| s.use_for, set: use_for, opts: &[0, 1, 2, 3], label: |v| ["Everything", "Study", "Work", "Calm"][v as usize].into() },
+    Choice { key: "dock_mark", get: |s| pick(&MARK, &s.dock_mark), set: |s, v| s.dock_mark = MARK[v as usize].into(), opts: &[0, 1, 2], label: |v| ["Dot", "Line", "None"][v as usize].into() },
 ];
+
+/// Set up's "How do you use this PC?": these switches as they come, then what differs.
+fn use_for(s: &mut Settings, v: u32) {
+    let d = Settings::default();
+    (s.study_offer, s.news_brief, s.talk_meter, s.selection_actions) = (d.study_offer, d.news_brief, d.talk_meter, d.selection_actions);
+    (s.hot_corners, s.fun_magic, s.fun_wake, s.water_reminder) = (d.hot_corners, d.fun_magic, d.fun_wake, d.water_reminder);
+    (s.drain_guard, s.restart_nudge) = (d.drain_guard, d.restart_nudge);
+    s.use_for = v;
+    match v {
+        1 => (s.study_offer, s.news_brief, s.talk_meter) = (true, false, false),
+        2 => (s.fun_magic, s.fun_wake) = (false, false),
+        3 => {
+            (s.news_brief, s.talk_meter, s.selection_actions, s.hot_corners) = (false, false, false, false);
+            (s.fun_magic, s.fun_wake, s.water_reminder, s.drain_guard, s.restart_nudge) = (false, false, false, false, false);
+        }
+        _ => {}
+    }
+}
+const NOTIFY_URL: &str = "ms-settings:privacy-notifications";
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Act {
@@ -285,12 +358,24 @@ enum Act {
     Apply,
     /// Put the look (theme, glass, dock size) back to how it came.
     ResetLook,
+    /// Open a Windows settings page.
+    Open(&'static str),
+    /// The guide, in the browser.
+    Guide,
+    /// The animated tour.
+    Tour,
+    /// The Obsidot pet's own settings.
+    Pet,
 }
 
 /// What sits on the right of (or under) a setting card.
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Ctl {
     Flag(usize),
+    /// One of Obsidot's own settings (companions::pref).
+    Pref(&'static str),
+    /// What's done and what's left of the setup.
+    Welcome,
     /// A whole module (plugins::OPTIONAL) on or off.
     Module(&'static str),
     Slide(usize),
@@ -332,7 +417,7 @@ mod dot;
 
 /// The page whose rows hold `ctl` (the hand's "Manage" / "Choose" buttons jump there).
 fn page_with(ctl: Ctl) -> usize {
-    PAGES.iter().position(|pg| pg.rows.iter().any(|r| matches!(r, Item(_, _, c) if *c == ctl))).unwrap_or(0)
+    PAGES.iter().skip(1).position(|pg| pg.rows.iter().any(|r| matches!(r, Item(_, _, c) if *c == ctl))).map_or(0, |k| k + 1)
 }
 
 struct Page {
@@ -341,43 +426,75 @@ struct Page {
     rows: &'static [Row],
 }
 
+/// Set up repeats settings from the other pages: search and links go to the real ones.
+const P_SETUP: usize = 0;
 const P_CALENDAR: usize = 4;
 const P_WELLBEING: usize = 5;
 const P_TUNE: usize = 6;
 const P_SYSTEM: usize = 8;
 /// Each page leads with its everyday settings; rarely used ones sit after its `Ctl::More`
 /// ("Advanced") row, collapsed until it is clicked. Rows between headers share one grouped card.
-const PAGES: [Page; 10] = [
+const PAGES: [Page; 11] = [
     Page {
-        name: "Appearance",
+        name: "Set up",
+        glyph: "\u{E73E}",
+        rows: &[
+            Item("Welcome to LumiBar", "", Ctl::Welcome),
+            Head("About you"),
+            Item("How do you use this PC?", "Switches features on or off to match. You can change each one afterwards.", Ctl::Choice(C_USE)),
+            Item("Your name", "", Ctl::Btn("Change", Act::Say("my name "))),
+            Item("Pick a look", "Glass and colors. More under Appearance & dock.", Ctl::Presets),
+            Head("Your calendar"),
+            Item("Connect Google Calendar", "Three steps, about a minute. The link stays on this PC.", Ctl::Google),
+            Item("Add the link you copied", "", Ctl::Btn("Paste link", Act::PasteFeed)),
+            Item("Connected calendars", "", Ctl::Feeds),
+            Head("Let Windows help"),
+            Item("Notifications in the island", "", Ctl::Btn("Open settings", Act::Open(NOTIFY_URL))),
+            Item("Three-finger swipes", "In the page that opens, set three-finger gestures to Nothing, so LumiBar can use them.", Ctl::Btn("Open touchpad", Act::Open("ms-settings:devices-touchpad"))),
+            Head("What LumiBar takes care of"),
+            Item("Start with Windows", "Open LumiBar when you sign in.", Ctl::Flag(F_START)),
+            Item("Replace File Explorer", "Folders, drives, This PC and Win+E open Lumi Files.", Ctl::Flag(F_FILES)),
+            Item("Orbit", "Select files and press Alt + Q: compress, convert, resize, merge, rename.", Ctl::Flag(F_ORBIT)),
+            Item("Obsidot", "A dot-matrix clock on your desktop, with a focus timer, notes and a pet.", Ctl::Flag(F_OBSIDOT)),
+            Item("Eye-care breaks", "A calm card asks you to look away for a moment.", Ctl::Flag(F_EYES)),
+            Head("New in this version"),
+            Item("Previews without Office", "In Lumi Files, press Space on a PDF, Word, Excel, PowerPoint, ZIP or folder.", Ctl::Keys("Space")),
+            Item("Faster Lumi Files", "Files show at once, your tabs come back, and you can redo.", Ctl::Keys("Ctrl + Y")),
+            Head("Help"),
+            Item("Take the tour", "The best parts, on your own screen, in a minute and a half.", Ctl::Btn("Start", Act::Tour)),
+            Item("Everything LumiBar can do", "Every feature and shortcut, with step-by-step help, on one searchable page.", Ctl::Btn("Open guide", Act::Guide)),
+        ],
+    },
+    Page {
+        name: "Appearance & dock",
         glyph: "\u{E790}",
         rows: &[
             Item("", "", Ctl::Hero),
             Head("Look"),
             Item("Theme", "A complete look for glass and colors.", Ctl::Presets),
             Item("Accent color", "Highlights, switches and selections.", Ctl::Accents),
-            Item("Advanced", "Blur, transparency, corners, shadows and speed.", Ctl::More),
+            Item("Any color", "Slide to the exact accent you like.", Ctl::Slide(S_HUE)),
+            Head("Dock"),
+            Item("Icon size", "Size of app icons at rest.", Ctl::Slide(S_ICON)),
+            Item("Magnification", "Growth under the pointer. Try it above.", Ctl::Slide(S_MAGNIFY)),
+            Item("Spacing", "Gap between icons.", Ctl::Slide(S_SPACING)),
+            Item("Roundness", "From a square bar to a full capsule.", Ctl::Slide(S_ROUND)),
+            Item("Advanced", "Dock position and marks, the Windows taskbar, glass, tints and speed.", Ctl::More),
+            Head("Dock details"),
+            Item("Distance from the edge", "How far the dock floats above the bottom of the screen.", Ctl::Slide(S_GAP)),
+            Item("Open-app mark", "What shows under an app that is open.", Ctl::Choice(C_MARK)),
+            Head("Taskbar"),
+            Item("Hide Windows taskbar", "Use the LumiBar dock instead.", Ctl::Flag(F_HIDE_TASKBAR)),
+            Item("Reserve screen space", "Maximized windows stop above the dock.", Ctl::Flag(F_RESERVE)),
             Head("Glass and motion"),
             Item("Blur", "How frosted the glass is.", Ctl::Slide(S_BLUR)),
             Item("Transparency", "How see-through panels are.", Ctl::Slide(S_TRANSPARENCY)),
+            Item("Tint from the wallpaper", "The glass leans toward your wallpaper's color.", Ctl::Flag(F_WALL_TINT)),
+            Item("Tint from the hour", "Gold mornings, warm evenings, indigo nights.", Ctl::Flag(F_HOUR_TINT)),
             Item("Corner radius", "Roundness of panels and sheets.", Ctl::Slide(S_RADIUS)),
             Item("Shadows", "Depth under the glass.", Ctl::Slide(S_SHADOWS)),
             Item("Animation speed", "Higher is snappier, lower is calmer.", Ctl::Slide(S_SPEED)),
             Item("Reset the look", "Theme, colors, glass and dock size, back to how they came.", Ctl::Btn("Reset", Act::ResetLook)),
-        ],
-    },
-    Page {
-        name: "Dock",
-        glyph: "\u{E8A9}",
-        rows: &[
-            Item("", "", Ctl::Hero),
-            Head("Taskbar"),
-            Item("Hide Windows taskbar", "Use the LumiBar dock instead.", Ctl::Flag(F_HIDE_TASKBAR)),
-            Item("Reserve screen space", "Maximized windows stop above the dock.", Ctl::Flag(F_RESERVE)),
-            Head("Size"),
-            Item("Icon size", "Size of app icons at rest.", Ctl::Slide(S_ICON)),
-            Item("Magnification", "Growth under the pointer. Try it above.", Ctl::Slide(S_MAGNIFY)),
-            Item("Spacing", "Gap between icons.", Ctl::Slide(S_SPACING)),
         ],
     },
     Page {
@@ -402,6 +519,8 @@ const PAGES: [Page; 10] = [
         rows: &[
             Head("Files"),
             Item("Replace File Explorer", "Folders, drives, This PC and Win+E open Lumi Files.", Ctl::Flag(F_FILES)),
+            Head("Comes with LumiBar"),
+            Item("Orbit", "Select files and press Alt + Q: compress, convert, resize, merge, rename.", Ctl::Flag(F_ORBIT)),
             Head("Typing"),
             Item("Text snippets", "Type ;mail and it expands to your saved text.", Ctl::Flag(F_SNIPPETS)),
             Item("Your snippets", "Add, change or remove shortcuts.", Ctl::Btn("Edit", Act::Snippets)),
@@ -410,12 +529,12 @@ const PAGES: [Page; 10] = [
             Head("Screenshots"),
             Item("Print Screen opens screen capture", "One press, one selection. Off: Windows handles the key.", Ctl::Flag(F_PRTSC)),
             Item("Timed delete", "When the screenshot popup's clock button deletes it.", Ctl::Choice(C_SHOT_MIN)),
+            Item("Advanced", "Focus offer, Claude Code and keyboard shortcuts.", Ctl::More),
             Head("Focus"),
             Item("Offer Focus when studying", "A study tab open for 2 minutes? The island offers a Focus session.", Ctl::Flag(F_STUDY)),
             Head("Claude Code"),
             Item("Claude Code status", "The island shows progress and when Claude needs you.", Ctl::Flag(F_CLAUDE)),
             Item("When Claude needs you", "Chime and pause what's playing, just chime, or stay silent.", Ctl::Choice(C_CLAUDE_ASK)),
-            Item("Advanced", "Keyboard shortcuts and Claude Code setup.", Ctl::More),
             Head("Keyboard shortcuts"),
             Item("Search & commands", "Apps, files, math and quick commands.", Ctl::Keys("Win + Space")),
             Item("Clipboard history", "Your last 30 copies, with pins.", Ctl::Keys("Win + Shift + V")),
@@ -432,6 +551,7 @@ const PAGES: [Page; 10] = [
         rows: &[
             Head("Calendars"),
             Item("Connected calendars", "", Ctl::Feeds),
+            Item("Connect Google Calendar", "Three steps, about a minute. The link stays on this PC.", Ctl::Google),
             Item("Add a calendar link", "", Ctl::Btn("Paste link", Act::PasteFeed)),
             Head("Reminders"),
             Item("Meeting reminders", "A heads-up before events, with Join for calls.", Ctl::Flag(F_MEETINGS)),
@@ -443,12 +563,12 @@ const PAGES: [Page; 10] = [
             Head("Calls"),
             Item("Lower music while mic is on", "Music fades while you talk; the call stays loud.", Ctl::Flag(F_DUCK)),
             Item("Music during calls", "How loud music stays while you talk.", Ctl::Choice(C_DUCK)),
-            Item("Advanced", "Google Calendar setup, quick add and meeting mode.", Ctl::More),
-            Head("Google Calendar and more"),
-            Item("Connect Google Calendar", "Takes a minute. The link stays on this PC.", Ctl::Google),
+            Item("Advanced", "Quick add, Meet links, talk time and screen sharing.", Ctl::More),
+            Head("Meetings"),
+            Item("Make Meet links by typing", "\u{201C}meeting today 5pm with Raj\u{201D} in search. Needs your own free Google key: 6 steps in the guide.", Ctl::Btn("Show steps", Act::Guide)),
             Item("Quick add", "Type \u{201C}add lunch tomorrow 1pm\u{201D} in search.", Ctl::Keys("Win + Space")),
             Item("Meeting mode", "While the mic is live, the island shows a mute pill.", Ctl::Note),
-            Item("Talk-time meter", "A nudge if you've talked most of a call; after it, how the talking split.", Ctl::Flag(F_TALK)),
+            Item("Talk-time meter", "A nudge if you've talked most of a call.", Ctl::Flag(F_TALK)),
             Item("Screen-share safe mode", "While Meet shares your screen: notifications held, plain wallpaper, desktop icons hidden.", Ctl::Flag(F_SHARE)),
             Item("Battery check before calls", "Under 30% and not charging when Meet opens: a heads-up to plug in.", Ctl::Flag(F_CALL_BATTERY)),
         ],
@@ -599,6 +719,24 @@ const PAGES: [Page; 10] = [
             Item("Charging animation", "A short glow when you plug in.", Ctl::Module("charge")),
         ],
     },
+    Page {
+        name: "Obsidot",
+        glyph: "\u{E823}",
+        rows: &[
+            Head("Clock"),
+            Item("Obsidot", "A dot-matrix clock on your desktop, with a focus timer, notes and a pet.", Ctl::Flag(F_OBSIDOT)),
+            Item("Rest on the desktop", "Off: the clock floats above your windows.", Ctl::Pref("pin")),
+            Item("Show cards by itself", "Now and then the clock opens a card. Off: only when you click it.", Ctl::Pref("auto")),
+            Item("Sounds", "Ticks, chimes and the pet's voice.", Ctl::Pref("sound")),
+            Head("Pet"),
+            Item("Battery and download alerts", "The pet tells you when a download is done, or the battery is low or full.", Ctl::Pref("alerts")),
+            Item("Break and bedtime reminders", "After 50 minutes without a break, and past 1 AM.", Ctl::Pref("remind")),
+            Item("Stay with you while you focus", "The pet sits on your screen with the minutes left.", Ctl::Pref("buddy")),
+            Item("Catch distracting sites", "During a focus session, the pet flies over when you open one.", Ctl::Pref("guard")),
+            Item("Close them by itself", "After a short countdown.", Ctl::Pref("autoclose")),
+            Item("Name and distracting sites", "The pet's own panel. Obsidot has to be on.", Ctl::Btn("Open", Act::Pet)),
+        ],
+    },
 ];
 
 /// The search results "page" (after the real ones).
@@ -626,7 +764,7 @@ fn page_hidden(k: usize) -> bool {
 /// (page, row) of every setting matching `q` (Advanced rows included; the toggle itself never).
 fn find(q: &str) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
-    for (k, pg) in PAGES.iter().enumerate() {
+    for (k, pg) in PAGES.iter().enumerate().skip(1) {
         for (j, r) in pg.rows.iter().enumerate() {
             if let Item(t, d, c) = r {
                 if *c == Ctl::More || left_out(k, r) {
@@ -643,6 +781,7 @@ fn find(q: &str) -> Vec<(usize, usize)> {
 
 // ───────────────────────────── layout (dip) ─────────────────────────────
 
+const WHITE: Color = rgba(255, 255, 255, 255);
 const WIN_W: f64 = 1000.0;
 const WIN_H: f64 = 660.0;
 const SIDEBAR: f64 = 212.0;
@@ -652,7 +791,7 @@ const LOGO_H: f64 = LOGO_W;
 const LOGO_X: f64 = 14.0;
 /// Spacing scale: 4 / 8 / 12 / 16 / 24 dip.
 const MARGIN: f64 = 24.0;
-const VIEW_TOP: f64 = 72.0;
+const VIEW_TOP: f64 = 88.0;
 /// One row of a grouped card: title + one-line description (a longer description grows it).
 const CARD_H: f64 = 60.0;
 /// Space above and below a row's title + description.
@@ -664,7 +803,7 @@ const GAP: f64 = 12.0;
 const PAD: f64 = 16.0;
 /// Gap between a row's text and its control.
 const CTL_GAP: f64 = 16.0;
-const PRESETS_EXTRA: f64 = 98.0;
+const PRESETS_EXTRA: f64 = 192.0;
 const ACCENTS_EXTRA: f64 = 44.0;
 const CORNERS_EXTRA: f64 = 150.0;
 const CHIPS_EXTRA: f64 = 40.0;
@@ -676,15 +815,15 @@ const START_ROW: f64 = 46.0;
 const STEPS: [&str; 3] = [
     "In the page that opens, click your calendar under \u{201C}Settings for my calendars\u{201D}",
     "Scroll to \u{201C}Integrate calendar\u{201D} and copy \u{201C}Secret address in iCal format\u{201D}",
-    "LumiBar offers to add it as soon as you copy it \u{2014} or click Paste link above",
+    "LumiBar offers to add it as soon as you copy it \u{2014} or click Paste link",
 ];
 const STEP_H: f64 = 24.0;
 const GOOGLE_URL: &str = "https://calendar.google.com/calendar/r/settings";
-const HERO_H: f64 = 156.0;
+const HERO_H: f64 = 216.0;
 const BOTTOM: f64 = 24.0;
 const SEARCH_TOP: f64 = 76.0;
 const NAV_TOP: f64 = 126.0;
-const NAV_H: f64 = 36.0;
+const NAV_H: f64 = 34.0;
 const NAV_GAP: f64 = 2.0;
 const SPOT: f64 = 320.0;
 const TIMER_SCROLLBAR: usize = 0x5E7B;
@@ -694,6 +833,8 @@ pub const TIMER_PREVIEW_CALENDAR: usize = 0x5E7C;
 pub const TIMER_PREVIEW_HAND: usize = 0x5E7D;
 /// The home's 1 s live tick (clocks, countdowns) while it shows.
 const TIMER_DOT: usize = 0x5E7E;
+/// A new install or a new version: open Set up (app.rs starts it).
+pub const TIMER_SETUP: usize = 0x5E7F;
 /// `LumiBar --settings <page> [n]` (via win::WM_POKE_NEXUS): open Settings on page k scrolled
 /// n views down, as timer TIMER_PAGE + k * 16 + n. n of 8 and up opens the page's Advanced rows
 /// and scrolls n - 8 views (`--settings tune 9`: Tune-up, Advanced open, one view down).
@@ -705,7 +846,7 @@ pub fn page_index(name: &str) -> Option<usize> {
     if n.is_empty() {
         return None;
     }
-    PAGES.iter().position(|p| p.name.to_lowercase().starts_with(&n))
+    PAGES.iter().position(|p| p.name.to_lowercase().starts_with(&n) || p.name.to_lowercase().split(' ').any(|w| w.starts_with(&n)))
 }
 
 /// Height (px) of a row's top band: title + description with VPAD above and below, at least CARD_H.
@@ -787,6 +928,7 @@ fn reset_look(s: &mut Settings) {
     let d = Settings::default();
     (s.preset, s.accent) = (d.preset, d.accent);
     (s.blur, s.transparency, s.radius, s.shadows) = (d.blur, d.transparency, d.radius, d.shadows);
+    (s.wall_tint, s.hour_tint, s.dock_round, s.dock_gap, s.dock_mark) = (d.wall_tint, d.hour_tint, d.dock_round, d.dock_gap, d.dock_mark);
     (s.icon_size, s.magnification, s.spacing, s.animation_speed) = (d.icon_size, d.magnification, d.spacing, d.animation_speed);
 }
 
@@ -798,6 +940,7 @@ fn btn_live(act: Act) -> bool {
         Act::ForgetWifi => super::portal::saved().is_some(),
         Act::RememberPlace | Act::SaveWifi => super::tray::wifi_ssid().is_some(),
         Act::Apply => modules_waiting() > 0,
+        Act::Pet => super::focus::obsidot_running(),
         Act::ResetLook => {
             let mut s = settings();
             reset_look(&mut s);
@@ -815,7 +958,7 @@ fn choice_chip_w(i: usize) -> f64 {
 /// Width (px) of the control on the right of a card (0 = none; it sits under the text).
 fn ctl_width(ctl: Ctl) -> f64 {
     match ctl {
-        Ctl::Flag(_) | Ctl::Tune(_) | Ctl::Module(_) => sd(42.0),
+        Ctl::Flag(_) | Ctl::Tune(_) | Ctl::Module(_) | Ctl::Pref(_) => sd(42.0),
         Ctl::Slide(_) => sd(190.0 + 12.0 + 40.0), // slider, gap, value ("100%", "2.40×" ≈ 30 dip)
         Ctl::Btn(..) | Ctl::Google => measure(btn_label(ctl).0, &BTN_FONT, 600.0).0 as f64 + sd(32.0),
         Ctl::Choice(i) => choice_chip_w(i) * CHOICES[i].opts.len() as f64 + sd(6.0) * (CHOICES[i].opts.len() - 1) as f64,
@@ -827,7 +970,7 @@ fn ctl_width(ctl: Ctl) -> f64 {
 
 /// Whether clicking anywhere on the card does something (only those glow on hover).
 fn card_clickable(ctl: Ctl) -> bool {
-    matches!(ctl, Ctl::Flag(_) | Ctl::Tune(_) | Ctl::Module(_) | Ctl::More)
+    matches!(ctl, Ctl::Flag(_) | Ctl::Tune(_) | Ctl::Module(_) | Ctl::Pref(_) | Ctl::More)
 }
 
 fn row_h(r: &Row) -> f64 {
@@ -917,6 +1060,15 @@ fn dynamic_desc(ctl: Ctl) -> Option<String> {
             1 => "1 change is waiting for a restart.".into(),
             n => format!("{n} changes are waiting for a restart."),
         }),
+        Ctl::Welcome => {
+            let st = settings();
+            let left: Vec<&str> = [(st.your_name.is_empty(), "your name"), (st.calendars.is_empty(), "your calendar"), (!super::notify::allowed(), "Windows notifications")].into_iter().filter_map(|(todo, t)| todo.then_some(t)).collect();
+            Some(match left.as_slice() {
+                [] => "All set. Come back any time to change something.".into(),
+                l => format!("Left to do: {}. Everything here is optional and saves by itself.", l.join(", ")),
+            })
+        }
+        Ctl::Btn(_, Act::Open(NOTIFY_URL)) => Some(if super::notify::allowed() { "Allowed: messages from your apps show in the island.".into() } else { "Not allowed yet. In the page that opens, turn on notification access for apps.".into() }),
         Ctl::About => Some(format!("LumiBar {} \u{00B7} changes save automatically.", env!("CARGO_PKG_VERSION"))),
         Ctl::Tune(id) => Some(match tune::note(id) {
             "" => static_desc(ctl).to_string(),
@@ -948,6 +1100,7 @@ fn ctl_on(ctl: Ctl, st: &Settings) -> bool {
         Ctl::Flag(i) => (FLAGS[i].0)(st),
         Ctl::Tune(id) => tune::is_on(id),
         Ctl::Module(m) => !st.modules_off.iter().any(|x| x == m),
+        Ctl::Pref(k) => super::companions::pref(k),
         _ => false,
     }
 }
@@ -998,8 +1151,61 @@ fn kf_opacity(keys: &[(f32, f32)], ms: i64) -> Option<CompositionAnimation> {
 
 // ───────────────────────────── live dock preview ─────────────────────────────
 
-const HERO_K: f64 = 0.62;
+const HERO_K: f64 = 0.8;
 const HERO_ICONS: [Color; 5] = [rgba(10, 132, 255, 255), rgba(255, 159, 10, 255), rgba(48, 209, 88, 255), rgba(191, 90, 242, 255), rgba(255, 55, 95, 255)];
+
+thread_local! {
+    /// The wallpaper as last drawn, by size and blur (reading a 4K picture takes a moment).
+    static WALLS: std::cell::RefCell<Vec<((i32, i32, i32, Option<Color>), Rc<Surface>)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Your wallpaper filling w × h px, blurred by `sigma`.
+fn wallpaper(w: f64, h: f64, sigma: f32) -> Option<Rc<Surface>> {
+    let now = theme::wallpaper_color();
+    let key = (w as i32, h as i32, sigma as i32, now);
+    WALLS.with(|c| {
+        let mut c = c.borrow_mut();
+        c.retain(|(k, _)| k.3 == now);
+        if let Some((_, s)) = c.iter().find(|(k, _)| *k == key) {
+            return Some(s.clone());
+        }
+        // It draws at half size: ask for double when it has to be sharp.
+        let k = if sigma > 0.0 { 1.0 } else { 2.0 };
+        let s = Rc::new(super::fun::blurred_wallpaper(Rect::new(0.0, 0.0, w * k, h * k), sigma)?.0);
+        c.push((key, s.clone()));
+        Some(s)
+    })
+}
+
+/// Fine grain over the glass, like Windows' own acrylic: without it soft light shows rings.
+fn grain(w: f64, h: f64) -> Option<Surface> {
+    use windows::Win32::Graphics::Direct2D::Common::*;
+    use windows::Win32::Graphics::Direct2D::*;
+    const N: u32 = 256;
+    let mut x = 0x2545_F491u32;
+    let px: Vec<u32> = (0..N * N)
+        .map(|_| {
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            // Premultiplied: a little black or a little white.
+            let a = x >> 29;
+            if x & 1 == 0 { a << 24 } else { a * 0x0101_0101 }
+        })
+        .collect();
+    let mut s = Surface::new(w as f32, h as f32).ok()?;
+    s.draw(w as f32, h as f32, |dc| unsafe {
+        let fmt = D2D1_BITMAP_PROPERTIES { pixelFormat: D2D1_PIXEL_FORMAT { format: windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED }, dpiX: 96.0, dpiY: 96.0 };
+        let rt: &ID2D1RenderTarget = dc;
+        let Ok(bmp) = rt.CreateBitmap(D2D_SIZE_U { width: N, height: N }, Some(px.as_ptr() as *const _), N * 4, &fmt) else { return };
+        let wrap = D2D1_BITMAP_BRUSH_PROPERTIES { extendModeX: D2D1_EXTEND_MODE_WRAP, extendModeY: D2D1_EXTEND_MODE_WRAP, interpolationMode: D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR };
+        if let Ok(b) = rt.CreateBitmapBrush(&bmp, Some(&wrap), None) {
+            rt.FillRectangle(&rectf(0.0, 0.0, w as f32, h as f32), &b);
+        }
+    })
+    .ok()?;
+    Some(s)
+}
 
 /// A miniature LumiBar dock on a wallpaper of your colors: it follows every look setting live,
 /// and magnifies under the pointer with the dock's own spring.
@@ -1020,6 +1226,9 @@ struct Hero {
     icons: Vec<Fill>,
     mags: Vec<Spring>,
     sep: Fill,
+    marks: Vec<Fill>,
+    /// Your wallpaper behind it all (else a gradient of its color).
+    _wall: Option<Rc<Surface>>,
     island: Fill,
     clock: Label,
     size: Spring,
@@ -1048,6 +1257,12 @@ impl Hero {
                 b
             })
             .collect();
+        let wall = wallpaper(rect.w, rect.h, 0.0);
+        if let Some(w) = &wall {
+            let v = w.sprite();
+            v.size(rect.w as f32, rect.h as f32);
+            add(&root, &v);
+        }
         let mk = |c: Color| {
             let f = Fill::new(c);
             add(&root, &f.visual);
@@ -1066,6 +1281,7 @@ impl Hero {
         let pill = mk(Color::default());
         let frost = mk(Color::default());
         let icons: Vec<Fill> = HERO_ICONS.iter().map(|&c| mk(c)).collect();
+        let marks: Vec<Fill> = (0..3).map(|_| mk(Color::default())).collect();
         let sep = mk(Color::default());
         let island = mk(rgba(0, 0, 0, 235));
         let clock = Label::new("9:41", Font::semibold(10.5), rgba(255, 255, 255, 255), 80.0);
@@ -1087,6 +1303,8 @@ impl Hero {
             mags: (0..icons.len()).map(|_| Spring::new(0.0, motion::MAGNIFY)).collect(),
             icons,
             sep,
+            marks,
+            _wall: wall,
             island,
             clock,
             size: Spring::new(sd(st.icon_size * HERO_K), motion::SMOOTH),
@@ -1122,6 +1340,7 @@ impl Hero {
         self.lines[0].set_color(with_alpha(p.text, 0.55));
         self.lines[1].set_color(with_alpha(p.text, 0.28));
         self.sep.set_color(with_alpha(p.text, 0.18));
+        self.marks.iter_mut().for_each(|m| m.set_color(p.text));
         self.shadow.opacity(p.shadow as f32);
     }
 
@@ -1168,9 +1387,9 @@ impl Hero {
         let iw = size * 1.9;
         let content = widths.iter().sum::<f64>() + gap * (widths.len() as f64 - 1.0) + gap * 2.0 + 1.0 + iw;
         let (pw, ph) = (content + pad * 2.0, size + pad * 2.0);
-        let (px, pb) = ((w - pw) / 2.0, h - sd(14.0));
+        let (px, pb) = ((w - pw) / 2.0, h - sd(palette().gap));
         let py = pb - ph;
-        let pr = (ph / 2.0) as f32;
+        let pr = (ph / 2.0 * palette().round) as f32;
         self.pill.frame(px as f32, py as f32, pw as f32, ph as f32, pr);
         self.frost.frame(px as f32, py as f32, pw as f32, ph as f32, pr);
         let m = self.shadow_m as f64;
@@ -1180,13 +1399,23 @@ impl Hero {
             f.frame(x as f32, (pb - pad - wi) as f32, wi as f32, wi as f32, (wi * 0.26) as f32);
             x += wi + gap;
         }
+        let mw = match palette().mark {
+            theme::Mark::Dot => sd(3.5),
+            theme::Mark::Line => size * 0.4,
+            theme::Mark::Off => 0.0,
+        };
+        let mut mx = px + pad;
+        for (m, &wi) in self.marks.iter().zip(&widths) {
+            m.frame((mx + wi / 2.0 - mw / 2.0) as f32, (pb - sd(4.5)) as f32, mw as f32, s(3.0), s(1.5));
+            mx += wi + gap;
+        }
         self.sep.frame(x as f32, (py + ph * 0.25) as f32, 1.0f32.max(s(1.0)), (ph * 0.5) as f32, 0.0);
         x += 1.0 + gap;
         let ih = size * 0.62;
         self.island.frame(x as f32, (py + (ph - ih) / 2.0) as f32, iw as f32, ih as f32, (ih / 2.0) as f32);
         self.clock.pos((x + (iw - self.clock.w as f64) / 2.0) as f32, (py + (ph - self.clock.h as f64) / 2.0) as f32);
         // A small panel above the dock shows the corner radius.
-        let sh = (py - sd(28.0)).max(sd(30.0));
+        let sh = (py - sd(28.0)).clamp(sd(30.0), sd(84.0));
         let sr = Rect::new(w / 2.0 - sd(120.0), sd(14.0), sd(240.0), sh);
         let rad = self.radius.value.min(sh / 2.0) as f32;
         self.sheet.frame(sr.x as f32, sr.y as f32, sr.w as f32, sr.h as f32, rad);
@@ -1440,6 +1669,7 @@ struct PageW {
 struct Nav {
     r: Rect,
     bg: Fill,
+    tile: Fill,
     glyph: Label,
     name: Label,
     hover: Spring,
@@ -1615,7 +1845,7 @@ fn build_row(root: &ContainerVisual, row: &Row, y: f64, cw: f64, first: bool, op
             add(root, &g.visual);
             CtlW::More(g)
         }
-        Ctl::Flag(_) | Ctl::Tune(_) | Ctl::Module(_) => {
+        Ctl::Flag(_) | Ctl::Tune(_) | Ctl::Module(_) | Ctl::Pref(_) => {
             let (tw, th) = (ctl_w, sd(24.0));
             let r = Rect::new(right - tw, cy - th / 2.0, tw, th);
             w.ripple = Some(Ripple::new(root, hover_rect(rect), (r.cx(), r.cy())));
@@ -1661,6 +1891,13 @@ fn build_row(root: &ContainerVisual, row: &Row, y: f64, cw: f64, first: bool, op
             let v = (sp.get)(&st);
             let sw = sd(190.0);
             let mut slider = Slider::new((v - sp.min) / (sp.max - sp.min), None);
+            if i == S_HUE {
+                let stops: Vec<(f32, Color)> = (0..=6).map(|k| (k as f32 / 6.0, theme::from_hue(k as f64 * 60.0))).collect();
+                if let Some(b) = linear(&stops) {
+                    let _ = b.SetEndPoint(v2(1.0, 0.0));
+                    slider.strip(&b);
+                }
+            }
             slider.set_rect(Rect::new(right - sw, cy - sd(10.0), sw, sd(20.0)));
             let value = Label::new(&(sp.fmt)(v), Font::text(12.0), p.subtext, 200.0);
             let vr = right - sw - sd(12.0);
@@ -1729,12 +1966,12 @@ fn build_row(root: &ContainerVisual, row: &Row, y: f64, cw: f64, first: bool, op
             let gap = sd(10.0);
             let (cx0, cy0) = (x + pad, y + top - sd(4.0));
             let card_w = (cw - pad * 2.0 - gap * 4.0) / 5.0;
-            let card_h = sd(PRESETS_EXTRA - 14.0);
+            let card_h = (sd(PRESETS_EXTRA - 14.0) - gap) / 2.0;
             let cards = PREVIEW
                 .iter()
                 .enumerate()
                 .map(|(k, &(name, pill_c, dot_c))| {
-                    let r = Rect::new(cx0 + k as f64 * (card_w + gap), cy0, card_w, card_h);
+                    let r = Rect::new(cx0 + (k % 5) as f64 * (card_w + gap), cy0 + (k / 5) as f64 * (card_h + gap), card_w, card_h);
                     let cr = container();
                     cr.frame(r.x as f32, r.y as f32, r.w as f32, r.h as f32);
                     let rad = s(12.0);
@@ -1779,7 +2016,7 @@ fn build_row(root: &ContainerVisual, row: &Row, y: f64, cw: f64, first: bool, op
                 .iter()
                 .enumerate()
                 .map(|(k, &a)| {
-                    let c = if a == "system" { theme::system_accent() } else { theme::parse_hex(a).unwrap_or(p.accent) };
+                    let c = theme::accent_color(a);
                     let ring = Fill::new(p.text);
                     let dot = Fill::new(c);
                     add(root, &ring.visual);
@@ -1788,7 +2025,7 @@ fn build_row(root: &ContainerVisual, row: &Row, y: f64, cw: f64, first: bool, op
                     Swatch { accent: a, hit: Hit { rect: Rect::new(sx0 + k as f64 * (sw + sgap), sy0, sw, sw), ..Default::default() }, ring, dot, sel: Spring::new(sel, motion::SNAPPY), hover: Spring::new(0.0, motion::SNAPPY) }
                 })
                 .collect();
-            let sys = Label::new("System", Font::text(12.0), p.subtext, 200.0);
+            let sys = Label::new("The last two follow your wallpaper and Windows", Font::text(12.0), p.subtext, s(400.0));
             if let Some(last) = swatches.last() {
                 sys.pos((last.hit.rect.right() + sd(10.0)) as f32, (last.hit.rect.cy() - sys.h as f64 / 2.0) as f32);
             }
@@ -1820,7 +2057,7 @@ fn build_row(root: &ContainerVisual, row: &Row, y: f64, cw: f64, first: bool, op
             CtlW::Ignored(chips)
         }
         Ctl::Feeds => CtlW::Ignored(feed_rows(root, &st.calendars, x + pad, y + top - sd(4.0), cw - pad * 2.0)),
-        Ctl::Note | Ctl::About | Ctl::Hero => CtlW::None,
+        Ctl::Note | Ctl::About | Ctl::Welcome | Ctl::Hero => CtlW::None,
     };
     let block = t.h + s(3.0) + d.h;
     let ty = cy as f32 - block / 2.0;
@@ -2002,9 +2239,7 @@ impl RowW {
                 for s in sw.iter_mut() {
                     s.sel.set(if st.accent.eq_ignore_ascii_case(s.accent) { 1.0 } else { 0.0 });
                     s.ring.set_color(p.text);
-                    if s.accent == "system" {
-                        s.dot.set_color(theme::system_accent());
-                    }
+                    s.dot.set_color(theme::accent_color(s.accent));
                 }
                 sys.set_color(p.subtext);
             }
@@ -2041,6 +2276,7 @@ impl RowW {
 /// What a click on the page asked for.
 enum Want {
     Module(&'static str, bool),
+    Pref(&'static str, bool),
     Flag(usize, bool),
     Slider(usize, f64, bool),
     Preset(&'static str),
@@ -2065,13 +2301,19 @@ struct Win {
     _target: DesktopWindowTarget,
     root: ContainerVisual,
     tint: Fill,
-    /// Slow-drifting light behind the glass (compositor loops, stopped while hidden).
-    aurora: Vec<(SpriteVisual, Option<CompositionAnimation>)>,
+    /// Your wallpaper, softly blurred, under the tint; and fine grain over both.
+    back: SpriteVisual,
+    noise: SpriteVisual,
+    wall: Option<Rc<Surface>>,
+    grain: Option<Surface>,
     divider: Fill,
     logo: Img,
     brand: Label,
     version: Label,
     title: Label,
+    head_tile: Fill,
+    head_glyph: Label,
+    about: Label,
     close: Button,
     search_bg: Fill,
     search_glyph: Label,
@@ -2127,15 +2369,12 @@ impl Win {
             let _ = DwmExtendFrameIntoClientArea(hwnd, &m);
         }
         let p = palette();
+        let back = sprite();
+        add(&root, &back);
         let tint = Fill::new(Color::default());
         add(&root, &tint.visual);
-        let aurora = (0..3)
-            .map(|_| {
-                let b = sprite();
-                add(&root, &b);
-                (b, None)
-            })
-            .collect();
+        let noise = sprite();
+        add(&root, &noise);
         let divider = Fill::new(Color::default());
         add(&root, &divider.visual);
         let mut logo = Img::new();
@@ -2147,6 +2386,12 @@ impl Win {
         add(&root, &brand.visual);
         add(&root, &version.visual);
         add(&root, &title.visual);
+        let head_tile = Fill::new(LOOKS[0].0);
+        let head_glyph = Label::new(PAGES[0].glyph, Font::icon(20.0), WHITE, 80.0);
+        let about = Label::new(LOOKS[0].1, Font::text(13.0), p.subtext, s(600.0));
+        add(&root, &head_tile.visual);
+        add(&root, &head_glyph.visual);
+        add(&root, &about.visual);
         let search_bg = Fill::new(p.inner);
         let search_glyph = Label::new("\u{E721}", Font::icon(12.0), p.subtext, 30.0);
         let search_text = Label::new("Search settings", Font::text(13.0), p.subtext, (SIDEBAR - 70.0) as f32 * scale());
@@ -2161,14 +2406,17 @@ impl Win {
         add(&root, &nav_sel.visual);
         let nav: Vec<Nav> = PAGES
             .iter()
-            .map(|pg| {
+            .zip(LOOKS)
+            .map(|(pg, (tint, _))| {
                 let bg = Fill::new(Color::default());
-                let glyph = Label::new(pg.glyph, Font::icon(15.0), p.text, 40.0);
+                let tile = Fill::new(tint);
+                let glyph = Label::new(pg.glyph, Font::icon(12.5), WHITE, 40.0);
                 let name = Label::new(pg.name, Font::text(13.5), p.text, s(SIDEBAR - 20.0 - 44.0 - 6.0));
                 add(&root, &bg.visual);
+                add(&root, &tile.visual);
                 add(&root, &glyph.visual);
                 add(&root, &name.visual);
-                Nav { r: Rect::default(), bg, glyph, name, hover: Spring::new(0.0, motion::SNAPPY), hit: Hit::default() }
+                Nav { r: Rect::default(), bg, tile, glyph, name, hover: Spring::new(0.0, motion::SNAPPY), hit: Hit::default() }
             })
             .collect();
         add(&root, &nav_bar.visual);
@@ -2192,12 +2440,18 @@ impl Win {
             _target: target,
             root,
             tint,
-            aurora,
+            back,
+            noise,
+            wall: None,
+            grain: None,
             divider,
             logo,
             brand,
             version,
             title,
+            head_tile,
+            head_glyph,
+            about,
             close,
             search_bg,
             search_glyph,
@@ -2398,17 +2652,19 @@ impl Win {
     fn layout(&mut self) {
         let (w, h) = (self.w, self.h);
         self.tint.frame(0.0, 0.0, w as f32, h as f32, 0.0);
-        let d = sd(620.0) as f32;
-        for (b, _) in &self.aurora {
-            b.size(d * 1.3, d);
+        self.grain = grain(w, h);
+        if let Some(g) = &self.grain {
+            let _ = self.noise.SetBrush(&g.brush);
         }
+        self.noise.size(w as f32, h as f32);
+        self.back.size(w as f32, h as f32);
         self.divider.frame(sd(SIDEBAR) as f32, 0.0, 1.0f32.max(s(1.0)), h as f32, 0.0);
         // Logo mark, then the name and version stacked beside it, the mark centered on them.
         let block = (self.brand.h + self.version.h) as f64;
         self.logo.frame(sd(LOGO_X) as f32, (sd(20.0) + (block - sd(LOGO_H)) / 2.0) as f32, sd(LOGO_W) as f32, sd(LOGO_H) as f32, 0.0);
         self.brand.pos(sd(LOGO_X + LOGO_W + 8.0) as f32, sd(20.0) as f32);
         self.version.pos(sd(LOGO_X + LOGO_W + 8.0) as f32, (sd(20.0) + self.brand.h as f64) as f32);
-        self.title.pos((sd(SIDEBAR) + sd(MARGIN)) as f32, sd(22.0) as f32);
+        self.place_head();
         let cb = sd(32.0);
         self.close.set_rect(Rect::new(w - sd(16.0) - cb, sd(14.0), cb, cb), (cb / 2.0) as f32);
         self.hand.layout(w, h);
@@ -2418,7 +2674,7 @@ impl Win {
         self.place_search_text();
         for (i, n) in self.nav.iter_mut().enumerate() {
             if page_hidden(i) {
-                for v in [&n.bg.visual, &n.glyph.visual, &n.name.visual] {
+                for v in [&n.bg.visual, &n.tile.visual, &n.glyph.visual, &n.name.visual] {
                     v.visible(false);
                 }
                 continue;
@@ -2428,7 +2684,9 @@ impl Win {
             n.r = r;
             n.hit.rect = r;
             n.bg.frame(r.x as f32, r.y as f32, r.w as f32, r.h as f32, s(8.0));
-            n.glyph.pos((r.x + sd(14.0)) as f32, (r.cy() - n.glyph.h as f64 / 2.0) as f32);
+            let t = sd(24.0);
+            n.tile.frame((r.x + sd(10.0)) as f32, (r.cy() - t / 2.0) as f32, t as f32, t as f32, s(7.0));
+            n.glyph.pos((r.x + sd(22.0) - n.glyph.w as f64 / 2.0) as f32, (r.cy() - n.glyph.h as f64 / 2.0) as f32);
             n.name.pos((r.x + sd(44.0)) as f32, (r.cy() - n.name.h as f64 / 2.0) as f32);
         }
         let v = self.view_rect();
@@ -2443,6 +2701,16 @@ impl Win {
             }
         }
         self.place_page(self.page, 1.0);
+    }
+
+    fn place_head(&mut self) {
+        let (x, y, t) = (sd(SIDEBAR + MARGIN), sd(22.0), sd(46.0));
+        self.head_tile.frame(x as f32, y as f32, t as f32, t as f32, s(13.0));
+        self.head_glyph.pos((x + (t - self.head_glyph.w as f64) / 2.0) as f32, (y + (t - self.head_glyph.h as f64) / 2.0) as f32);
+        let tx = (x + t + sd(14.0)) as f32;
+        let top = y + (t - self.title.h as f64 - self.about.h as f64) / 2.0;
+        self.title.pos(tx, top as f32);
+        self.about.pos(tx, (top + self.title.h as f64) as f32);
     }
 
     fn search_rect(&self) -> Rect {
@@ -2498,12 +2766,14 @@ impl Win {
             let _ = DwmSetWindowAttribute(self.hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark as *const _ as _, 4);
         }
         // Near-opaque: Mica is not guaranteed (inactive window, some builds), and content must stay readable.
-        self.tint.set_color(with_alpha(p.fill_strong, 0.92));
-        let wall = theme::wallpaper_color().map(vivid).unwrap_or_else(|| mix(p.accent, rgba(255, 255, 255, 255), 0.35));
-        let a = if p.dark { 0.16 } else { 0.12 };
-        for ((b, _), (c, k)) in self.aurora.iter().zip([(p.accent, 1.0), (wall, 1.0), (mix(p.accent, wall, 0.5), 0.8)]) {
-            if let Some(br) = radial(&glow(c, a * k)) {
-                let _ = b.SetBrush(&br);
+        self.tint.set_color(with_alpha(p.fill_strong, if p.dark { 0.88 } else { 0.84 }));
+        self.wall = wallpaper(self.w, self.h, s(60.0));
+        match &self.wall {
+            Some(w) => {
+                let _ = self.back.SetBrush(&w.brush);
+            }
+            None => {
+                let _ = self.back.SetBrush(&color_brush(mix(p.fill_strong, p.accent, 0.3)));
             }
         }
         if self.spot_brush.is_none() {
@@ -2518,6 +2788,7 @@ impl Win {
         self.brand.set_color(p.text);
         self.version.set_color(p.subtext);
         self.title.set_color(p.text);
+        self.about.set_color(p.subtext);
         self.close.theme_changed();
         self.search_bg.set_color(p.inner);
         self.search_glyph.set_color(p.subtext);
@@ -2527,7 +2798,6 @@ impl Win {
         self.nav_sel.set_color(mix(p.inner_hover, with_alpha(p.accent, 0.5), 0.3));
         self.nav_bar.set_color(p.accent);
         for n in &mut self.nav {
-            n.glyph.set_color(p.text);
             n.name.set_color(p.text);
         }
         self.bar.set_color(p.text);
@@ -2552,31 +2822,7 @@ impl Win {
 
     /// Loops that only run while the window is up.
     fn ambient(&mut self, on: bool) {
-        let (w, h) = (self.w as f32, self.h as f32);
-        let d = sd(620.0) as f32;
-        let paths = [((-0.25 * d, -0.45 * d), (0.15 * d, -0.2 * d), 23_000), ((w - 0.9 * d, h - 0.55 * d), (w - 1.25 * d, h - 0.8 * d), 29_000), ((0.2 * w, 0.25 * h), (0.42 * w, 0.05 * h), 35_000)];
         let opacity = HSTRING::from("Opacity");
-        let offset = HSTRING::from("Offset");
-        for ((b, anim), (from, to, ms)) in self.aurora.iter_mut().zip(paths) {
-            if on {
-                if anim.is_none() {
-                    if let Ok(a) = comp().CreateVector3KeyFrameAnimation() {
-                        let _ = a.InsertKeyFrame(0.0, v3(from.0, from.1));
-                        let _ = a.InsertKeyFrame(1.0, v3(to.0, to.1));
-                        let _ = a.SetDuration(ts(ms));
-                        let _ = a.SetIterationBehavior(AnimationIterationBehavior::Forever);
-                        let _ = a.SetDirection(AnimationDirection::Alternate);
-                        *anim = a.cast().ok();
-                    }
-                }
-                let _ = b.SetOffset(v3(from.0, from.1));
-                if let Some(a) = anim.as_ref() {
-                    let _ = b.vis().StartAnimation(&offset, a);
-                }
-            } else {
-                let _ = b.vis().StopAnimation(&offset);
-            }
-        }
         if let Some(a) = &self.caret_anim {
             if on {
                 let _ = self.caret.visual.vis().StartAnimation(&opacity, a);
@@ -2652,7 +2898,12 @@ impl Win {
         self.page = k;
         self.focus = None;
         self.place_ring();
-        self.title.set_text(if k == RESULTS { "Results" } else { PAGES[k].name });
+        let (name, glyph, (tint, about)) = if k == RESULTS { ("Results", "\u{E721}", (LOOKS[P_SYSTEM].0, "Settings from every page.")) } else { (PAGES[k].name, PAGES[k].glyph, LOOKS[k]) };
+        self.title.set_text(name);
+        self.head_glyph.set_text(glyph);
+        self.head_tile.set_color(tint);
+        self.about.set_text(about);
+        self.place_head();
         let pg = &self.pages[k];
         pg.root.visible(true);
         self.trans.snap(0.0);
@@ -2730,6 +2981,8 @@ impl Win {
             self.shown = true;
             self.open.snap(0.0);
             // The drain guard may have learned new ignored apps since last time; sync times moved on.
+            super::companions::notice();
+            self.rebuild_page(P_SETUP);
             self.rebuild_page(P_WELLBEING);
             self.rebuild_page(P_CALENDAR);
             // Tweaks and startup apps may have changed outside LumiBar.
@@ -2778,7 +3031,12 @@ impl Win {
             self.rebuild_page(home);
             self.on_query();
         } else {
-            self.rebuild_page(self.page);
+            self.rebuild_page(home);
+            for k in [P_SETUP, self.page] {
+                if k != home {
+                    self.rebuild_page(k);
+                }
+            }
         }
     }
 
@@ -2826,6 +3084,15 @@ impl Win {
             Act::SaveWifi => super::signin::save_wifi(),
             Act::SaveGoogle => super::signin::change(),
             Act::ResetLook => theme::update(reset_look),
+            Act::Open(url) => {
+                crate::apps::launch(url);
+            }
+            Act::Guide => super::guide::open(),
+            Act::Tour => {
+                self.hide();
+                event::post(Event::Timer(super::fun::TIMER_DEMO + super::fun::DEMOS.len() - 1));
+            }
+            Act::Pet => super::companions::pet_panel(),
             Act::Restart | Act::Apply => {
                 self.flush();
                 event::action(Action::Restart);
@@ -2979,6 +3246,7 @@ impl Win {
                             Ctl::Flag(i) => wants.push(Want::Flag(i, on)),
                             Ctl::Tune(id) => wants.push(Want::Tune(id, on)),
                             Ctl::Module(m) => wants.push(Want::Module(m, on)),
+                            Ctl::Pref(k) => wants.push(Want::Pref(k, on)),
                             _ => {}
                         }
                     }
@@ -3115,6 +3383,7 @@ impl Win {
                     let set = CHOICES[i].set;
                     theme::update(move |s| set(s, v));
                 }
+                Want::Pref(k, on) => super::companions::set_pref(k, on),
                 Want::Module(m, on) => theme::update(move |s| {
                     s.modules_off.retain(|x| x != m);
                     if !on {
@@ -3265,6 +3534,17 @@ impl Plugin for SettingsUi {
                     }
                 }
             }
+            Event::Timer(TIMER_SETUP) => {
+                win::kill_timer(TIMER_SETUP);
+                if self.win.is_none() {
+                    self.win = Win::new().ok();
+                }
+                if let Some(w) = &mut self.win {
+                    w.show(false);
+                    w.set_hand(false);
+                    w.select(P_SETUP);
+                }
+            }
             Event::Timer(TIMER_PREVIEW_HAND) => {
                 if self.win.is_none() {
                     self.win = Win::new().ok();
@@ -3346,7 +3626,7 @@ mod tests {
     use super::*;
 
     fn controls() -> Vec<Ctl> {
-        PAGES.iter().flat_map(|p| p.rows.iter()).filter_map(|r| if let Item(_, _, c) = r { Some(*c) } else { None }).collect()
+        PAGES.iter().skip(1).flat_map(|p| p.rows.iter()).filter_map(|r| if let Item(_, _, c) = r { Some(*c) } else { None }).collect()
     }
 
     #[test]
@@ -3401,21 +3681,8 @@ mod tests {
     #[test]
     #[ignore = "opens a window off screen"]
     fn preview_pages() {
-        use windows::Win32::Graphics::Gdi::*;
-        use windows::Win32::System::WinRT::{CreateDispatcherQueueController, DispatcherQueueOptions, DQTAT_COM_STA, DQTYPE_THREAD_CURRENT};
         let out = std::path::PathBuf::from(std::env::var("PREVIEW").expect("PREVIEW=<folder>"));
-        assert!(!std::path::Path::new(&std::env::var("APPDATA").unwrap()).join("LumiBar/settings.json").exists(), "use an empty APPDATA, not your own settings");
-        unsafe {
-            let _ = windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-            let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED);
-        }
-        let _dq = unsafe { CreateDispatcherQueueController(DispatcherQueueOptions { dwSize: std::mem::size_of::<DispatcherQueueOptions>() as u32, threadType: DQTYPE_THREAD_CURRENT, apartmentType: DQTAT_COM_STA }) }.unwrap();
-        crate::gfx::init().unwrap();
-        set_scale(std::env::var("SCALE").ok().and_then(|v| v.parse().ok()).unwrap_or(1.0));
-        theme::init();
-        if std::env::var_os("LIGHT").is_some() {
-            theme::update(|s| s.preset = "Pure Light".into());
-        }
+        let _dq = win::test_stage();
         let t = Instant::now();
         let mut w = Win::new().unwrap();
         println!("Win::new {:.0} ms", t.elapsed().as_secs_f64() * 1000.0);
@@ -3427,34 +3694,11 @@ mod tests {
         w.set_hand(false);
         w.open.snap(1.0);
         w.open.set_with(1.0, motion::SNAPPY);
-        let shot = |w: &mut Win, name: &str| unsafe {
-            for _ in 0..60 {
-                let mut msg = MSG::default();
-                while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
-                    let _ = DispatchMessageW(&msg);
-                }
-                w.tick(0.016);
-                std::thread::sleep(std::time::Duration::from_millis(8));
-            }
-            let screen = GetDC(None);
-            let dc = CreateCompatibleDC(screen);
-            let bmp = CreateCompatibleBitmap(screen, pw, ph);
-            let old = SelectObject(dc, bmp);
-            let ok = windows::Win32::Storage::Xps::PrintWindow(w.hwnd, dc, windows::Win32::Storage::Xps::PRINT_WINDOW_FLAGS(2)).as_bool();
-            SelectObject(dc, old);
-            let mut px = vec![0u8; (pw * ph * 4) as usize];
-            let mut bi = BITMAPINFO { bmiHeader: BITMAPINFOHEADER { biSize: 40, biWidth: pw, biHeight: ph, biPlanes: 1, biBitCount: 32, ..Default::default() }, ..Default::default() };
-            GetDIBits(dc, bmp, 0, ph as u32, Some(px.as_mut_ptr() as *mut _), &mut bi, DIB_RGB_COLORS);
-            let mut f = b"BM".to_vec();
-            for v in [54 + px.len() as u32, 0, 54, 40, pw as u32, ph as u32, 0x0020_0001, 0, px.len() as u32, 0, 0, 0, 0] {
-                f.extend(v.to_le_bytes());
-            }
-            f.extend(px);
-            std::fs::write(out.join(format!("{name}.bmp")), f).unwrap();
-            println!("{name}: {ok}");
-            let _ = DeleteObject(bmp);
-            let _ = DeleteDC(dc);
-            ReleaseDC(None, screen);
+        let shot = |w: &mut Win, name: &str| {
+            win::test_run(0.55, |dt| {
+                w.tick(dt);
+            });
+            win::test_shot(w.hwnd, pw, ph, &out.join(format!("{name}.bmp")));
         };
         for k in 0..PAGES.len() {
             for open in [false, true] {
@@ -3492,6 +3736,24 @@ mod tests {
     }
 
     #[test]
+    fn set_up_repeats_only_real_settings() {
+        // Every switch on Set up lives on another page too, and going back to Everything undoes a choice.
+        let c = controls();
+        for r in PAGES[P_SETUP].rows {
+            if let Item(t, _, x @ (Ctl::Flag(_) | Ctl::Presets | Ctl::Feeds | Ctl::Google)) = r {
+                assert!(c.contains(x), "{t}");
+            }
+        }
+        for v in 1..4 {
+            let mut s = Settings { your_name: "Priya".into(), ..Default::default() };
+            use_for(&mut s, v);
+            assert_ne!(s, Settings { your_name: "Priya".into(), use_for: v, ..Default::default() });
+            use_for(&mut s, 0);
+            assert_eq!(s, Settings { your_name: "Priya".into(), ..Default::default() });
+        }
+    }
+
+    #[test]
     fn reset_look_leaves_everything_else() {
         let mut s = Settings { your_name: "Priya".into(), blur: 0.1, icon_size: 60.0, eye_breaks: false, ..Default::default() };
         reset_look(&mut s);
@@ -3519,7 +3781,7 @@ mod tests {
         // Chip choices (CHOICES) cover their own numbers; the rest are sliders.
         let nums = obj.iter().filter(|(k, v)| v.is_number() && !CHOICES.iter().any(|c| c.key == k.as_str()) && old(k)).count();
         assert_eq!(bools, FLAGS.len());
-        assert_eq!(nums, SLIDERS.len());
+        assert_eq!(nums, SLIDERS.len() - 1); // S_HUE writes the accent
         // Every flag reads and writes its own field.
         for (i, (get, set)) in FLAGS.iter().enumerate() {
             let mut s = Settings::default();
@@ -3538,6 +3800,9 @@ mod tests {
             let other = *ch.opts.iter().find(|v| **v != (ch.get)(&s)).unwrap();
             (ch.set)(&mut s, other);
             assert_eq!((ch.get)(&s), other, "{}", ch.key);
+            if ch.key == "use_for" {
+                continue; // Set up's: changes several, on purpose
+            }
             let changed: Vec<String> = serde_json::to_value(&s).unwrap().as_object().unwrap().iter().filter(|(k, v)| obj[k.as_str()] != **v).map(|(k, _)| k.clone()).collect();
             assert_eq!(changed, vec![ch.key.to_string()], "{} writes only its field", ch.key);
             assert_eq!(c.iter().filter(|x| **x == Ctl::Choice(i)).count(), 1, "{} has one row", ch.key);
@@ -3574,8 +3839,8 @@ mod tests {
         // The long ones still scroll when open, and the view keeps them reachable.
         let view = WIN_H - VIEW_TOP;
         assert!(PAGES.iter().any(|p| page_height(p.rows, true) > view));
-        // The sidebar (search + every page) fits the shortest window, with at most 10 pages.
-        assert!(PAGES.len() <= 10);
+        // The sidebar (search + every page) fits the shortest window, with at most 11 pages.
+        assert!(PAGES.len() <= 11);
         assert!(NAV_TOP + PAGES.len() as f64 * (NAV_H + NAV_GAP) < WIN_H * 0.8);
     }
 
@@ -3618,7 +3883,7 @@ mod tests {
             let n = p.rows.iter().filter(|r| matches!(r, Item(_, _, Ctl::More))).count();
             assert!(n <= 1, "{}", p.name);
             let up_front = p.rows[..shown(p.rows, false)].iter().filter(|r| matches!(r, Item(t, _, c) if !t.is_empty() && *c != Ctl::More && !matches!(c, Ctl::Choice(_)))).count();
-            assert!((1..=7).contains(&up_front), "{} shows {up_front}", p.name);
+            assert!((1..=7).contains(&up_front) || k == P_SETUP || p.name == "Obsidot", "{} shows {up_front}", p.name);
             assert!(!is_open(k), "collapsed by default");
         }
         // The state is remembered per page for the session.
@@ -3627,7 +3892,7 @@ mod tests {
         set_open(P_TUNE, false);
         assert!(!is_open(P_TUNE));
         // Search still finds Advanced rows, never the toggle itself.
-        assert!(find("blur").iter().any(|&(k, j)| k == 0 && j >= shown(PAGES[0].rows, false)));
+        assert!(find("blur").iter().any(|&(k, j)| k == 1 && j >= shown(PAGES[1].rows, false)));
         assert!(find("advanced").is_empty());
     }
 
@@ -3663,6 +3928,7 @@ mod tests {
         assert_eq!(page_index("tune"), Some(P_TUNE));
         assert_eq!(page_index("Calendar"), Some(P_CALENDAR));
         assert_eq!(page_index("well"), Some(P_WELLBEING));
+        assert_eq!(page_index("dock"), Some(1)); // its page before 1.4
         assert_eq!(page_index(""), None);
         assert_eq!(page_index("nope"), None);
         // Every page fits the poke encoding (16 scroll steps each).

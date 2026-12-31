@@ -1,6 +1,6 @@
 # Setting up LumiBar
 
-LumiBar works as soon as it is installed. Everything below is optional. The same steps are in the app: press **Win + Space** and type `guide`.
+LumiBar works as soon as it is installed, and opens *LumiBar settings > Set up*, which walks you through the basics. Everything below is optional. The same steps are in the app: press **Win + Space** and type `guide`.
 
 ## 1. Your name
 
@@ -91,7 +91,7 @@ Remove these entries if you uninstall LumiBar.
 
 Everything here is per person: nothing about your name, networks or accounts is in the app itself.
 
-**Settings.** Press **Win + Space** and type `lumibar settings`. Dock size, theme, shortcuts, reminders, battery limit and so on each have a switch. Every page works from the keyboard: Tab moves, Space or Enter presses, Left and Right move a slider. *Appearance > Advanced > Reset the look* undoes your styling.
+**Settings.** Press **Win + Space** and type `lumibar settings`. Dock size, theme, shortcuts, reminders, battery limit and so on each have a switch. Every page works from the keyboard: Tab moves, Space or Enter presses, Left and Right move a slider. *Appearance & dock > Advanced > Reset the look* undoes your styling.
 
 **Modules.** *LumiBar settings > Customize > Modules* turns whole features off: music, clipboard history, notes, text from screen, phone tools, tiling, spotlight, meeting keys, Google login, charging animation and news. A module that is off never starts, and its shortcut goes back to Windows. Press *Restart now* to apply.
 
@@ -124,7 +124,7 @@ If the file has a mistake, LumiBar says where and keeps using the last good list
 
 | To get back | Turn off |
 |---|---|
-| The Windows taskbar | *LumiBar settings > Dock > Hide Windows taskbar* |
+| The Windows taskbar | *LumiBar settings > Appearance & dock > Advanced > Hide Windows taskbar* |
 | File Explorer | *Productivity > Replace File Explorer* |
 | Windows' Alt+Tab and Task View | *Multitasking > Replace Alt+Tab / Replace Task View* |
 

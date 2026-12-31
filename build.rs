@@ -12,6 +12,11 @@ const LANG: u32 = 0x0409;
 fn main() {
     println!("cargo:rerun-if-changed=assets/lumibar.ico");
     println!("cargo:rerun-if-changed=Cargo.toml");
+    // Orbit and Obsidot travel inside LumiBar.exe when they've been built (build.ps1 companions).
+    println!("cargo:rerun-if-changed=companions");
+    if ["orbit.exe", "Obsidot.exe"].iter().all(|f| std::path::Path::new("companions").join(f).exists()) {
+        println!("cargo:rustc-cfg=companions");
+    }
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
